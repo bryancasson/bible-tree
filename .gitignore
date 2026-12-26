@@ -1,0 +1,5 @@
+.firebase/
+.firebaserc
+__pycache__/
+*.pyc
+.DS_Store

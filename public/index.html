@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bible Tree — Every Person in Scripture, Across Time</title>
+  <meta name="description" content="An immersive 3D family tree of all 3,000+ people named in the Bible: when they lived, who they were, how they connect, and the golden line that leads to Jesus. Every reference opens in the NIV.">
+  <meta name="theme-color" content="#f7f4ee">
+  <meta property="og:title" content="Bible Tree — Every Person in Scripture">
+  <meta property="og:description" content="Travel through biblical history in 3D and follow the golden line to Jesus.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="preload" href="data/index.json" as="fetch" crossorigin>
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <canvas id="universe" aria-label="3D universe of biblical people. Use the search, timeline and character controls to explore."></canvas>
+  <div id="plates" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="Bible Tree home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M16 11c-4 0-7-3-7-6M16 11c4 0 7-3 7-6M16 18c-5 0-9-3-9-7M16 18c5 0 9-3 9-7M16 25c-6 0-10-3-10-7M16 25c6 0 10-3 10-7"/></svg>
+      <span><b>Bible Tree</b><small>Every person in scripture</small></span>
+    </a>
+    <div class="search" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search 3,068 people…" autocomplete="off" aria-label="Search people" aria-controls="results">
+      <kbd>/</kbd>
+      <ul id="results" role="listbox" hidden></ul>
+    </div>
+    <nav class="tools">
+      <button id="btn-journey" class="pill" aria-pressed="false" title="Auto-travel through the people of scripture">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Journey</span>
+      </button>
+      <button id="btn-list" class="pill" title="Browse as a list">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Browse</span>
+      </button>
+      <button id="btn-about" class="pill icon" title="About this project" aria-label="About">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <aside class="legend" aria-label="Legend">
+    <button class="legend-toggle" aria-expanded="true">Legend</button>
+    <ul>
+      <li><i class="lg-gold"></i><span><b>Gold line</b> connected to Jesus</span></li>
+      <li><i class="lg-light"></i><span><b>Light</b> walking with the Lord</span></li>
+      <li><i class="lg-dark"></i><span><b>Haze</b> not walking with the Lord</span></li>
+      <li><i class="lg-none"></i><span>No verdict given in scripture</span></li>
+      <li><i class="lg-size"></i><span>Larger = more instrumental</span></li>
+    </ul>
+  </aside>
+
+  <section class="cycler" aria-label="Cycle through characters">
+    <div class="filters" role="tablist" aria-label="Filter characters">
+      <button role="tab" data-f="key" aria-selected="true">Key figures</button>
+      <button role="tab" data-f="gold">Line of Jesus</button>
+      <button role="tab" data-f="light">Believers</button>
+      <button role="tab" data-f="dark">Villains</button>
+      <button role="tab" data-f="crown">Kings &amp; Queens</button>
+      <button role="tab" data-f="scroll">Prophets</button>
+      <button role="tab" data-f="fish">Apostles &amp; Disciples</button>
+      <button role="tab" data-f="female">Women</button>
+      <button role="tab" data-f="all">Everyone</button>
+    </div>
+    <div class="cycle-row">
+      <button id="prev" class="nav-btn" aria-label="Previous character"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div id="now" class="now" aria-live="polite"><span class="now-era">In the beginning</span><b class="now-name">Choose anyone to begin</b></div>
+      <button id="next" class="nav-btn" aria-label="Next character"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+  </section>
+
+  <footer class="timeline" aria-label="Timeline">
+    <div class="tl-year"><b id="tl-year">4004 BC</b><span id="tl-era">Creation</span></div>
+    <div id="tl-track" class="tl-track" role="slider" tabindex="0" aria-label="Move through time" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0">
+      <div id="tl-eras" class="tl-eras"></div>
+      <div id="tl-marks" class="tl-marks"></div>
+      <div id="tl-head" class="tl-head"><span></span></div>
+    </div>
+  </footer>
+
+  <div id="peek" class="peek" hidden></div>
+
+  <div id="modal" class="modal" hidden role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-stage"></div>
+  </div>
+
+  <div id="drawer" class="drawer" hidden role="dialog" aria-label="Browse people">
+    <div class="drawer-head">
+      <h2>Browse by era</h2>
+      <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="drawer-eras" role="tablist"></div>
+    <ol class="drawer-list"></ol>
+  </div>
+
+  <div id="about" class="about" hidden role="dialog" aria-labelledby="about-h">
+    <div class="about-card">
+      <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <h2 id="about-h">About Bible Tree</h2>
+      <p>Every person named in the Bible — all 3,068 of them — placed on one timeline and linked by family. Lines in <b class="gold-t">gold</b> trace the line that leads to Jesus and everyone scripture ties directly to him.</p>
+      <h3>How people are placed</h3>
+      <p>Dates are approximate. They use the traditional chronology in the source data: birth years where recorded, otherwise first appearance in the story, adjusted so parents come before their children. The more often scripture mentions someone, and the more central their role, the larger their card.</p>
+      <h3>Light and haze</h3>
+      <p>A light or haze verdict is given only where scripture itself gives one, and each verdict cites its verse. Most people in the Bible are named without a verdict, so they have neither.</p>
+      <h3>Sources</h3>
+      <p>People, family links and verse indexes come from <a href="https://github.com/robertrouse/theographic-bible-metadata" target="_blank" rel="noopener">Theographic Bible Metadata</a> (CC BY-SA 4.0). Short biographies are scripture-cited extracts from Easton's Bible Dictionary (public domain), with extra-biblical material removed. Quotations on the cards are from the KJV (public domain). Every reference opens in the NIV on Bible Gateway.</p>
+      <p class="muted">Phase 1 covers the biblical text only. Other books and historical sources will come as separate layers in Phase 2.</p>
+    </div>
+  </div>
+
+  <div id="intro" class="intro">
+    <div class="intro-inner">
+      <p class="intro-kicker">Genesis 1:1 — Revelation 22:21</p>
+      <h1>Every person in scripture.<br><em>One golden line.</em></h1>
+      <p class="intro-sub">Travel through biblical history in 3D. Scroll to move through time, drag to look around, and open any card to see who they were.</p>
+      <button id="enter" class="enter" disabled><span>Preparing the universe…</span></button>
+      <div class="intro-progress"><i id="progress"></i></div>
+    </div>
+  </div>
+
+  <noscript><p class="noscript">Bible Tree needs JavaScript to explore the 3D universe.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

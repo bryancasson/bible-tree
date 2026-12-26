@@ -1,0 +1,24 @@
+# Bible Tree
+
+Immersive 3D "family tree" of every person named in the Bible. Static SPA (vanilla HTML/CSS/JS + three.js r160) for Firebase Hosting.
+
+## Layout
+- `public/` — deployed site (Firebase `hosting.public`)
+  - `js/app.js` controller (timeline, cycling/filters, search, browse, hash routes `#/f/<slug>` focus, `#/p/<slug>` open card)
+  - `js/universe.js` three.js scene (node shader: light rays / dark haze / gold ring; gold lines; golden thread tube; DOM plates sized by tier)
+  - `js/card.js` game cards + exploding detail sheet; `js/art.js` procedural SVG scenes/figures/emblems; `js/data.js` data + NIV links
+  - `vendor/` three.js + Line2 add-ons (imports rewritten to `./`; `three` resolved via import map in index.html)
+  - `data/index.json` compact index (all people) + `data/d/NNN.json` detail chunks (100 people each, loaded on demand)
+- `tools/build_data.py` builds `public/data/` from Theographic Bible Metadata (cached in `$BT_RAW`, default `/tmp/bt`, auto-downloads)
+- `tools/curation.py` scripture-cited believer/villain/mixed verdicts, Jesus connections, roles, year pins
+
+## Commands
+- Rebuild data: `python3 tools/build_data.py` (warns about unknown curated slugs)
+- Local preview: `python3 -m http.server 5178 --directory public`
+- Deploy: `firebase use --add` (once) then `firebase deploy --only hosting`
+
+## Rules
+- Phase 1 = biblical text only. Never add non-biblical people. Bio sentences pass a KJV-vocabulary + banned-phrase filter in build_data.py.
+- Light/haze verdicts only where scripture gives one, always with a verse in curation.py.
+- References link to NIV on Bible Gateway; quoted text is KJV (public domain) — do not embed NIV text (copyright).
+- Gold = Jesus' ancestors (parent links) + curated JESUS_LINKS. Impact tier (1–5) drives node, plate and card size.
