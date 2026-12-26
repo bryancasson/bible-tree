@@ -8,6 +8,7 @@ An immersive 3D family tree of every person named in the Bible — ~3,000 people
 
 - **3D universe** of every named biblical person, scrollable through time (three.js)
 - **Family view** — tap anyone to see their family as a flat genealogy chart: spouses beside them, children under each marriage, ancestors above, with the lineage running down to Jesus in gold
+- **Timeline view** — every person as a bar across the years they lived (solid where scripture records birth and death, faded where estimated), reigns highlighted, ~430 key moments above the axis; zoom, drag, click anyone or any moment
 - **Connected view** — curated relationships to Jesus for people outside his bloodline
 - **Detail cards** — biography, scripture references, era, lineage count to Jesus
 - **Mobile mode** — top-down flat tree, pan/pinch/tap controls, compact cards

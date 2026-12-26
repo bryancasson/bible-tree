@@ -1,9 +1,10 @@
 import { DB, loadIndex, matches, esc, fmtYear, displayName, prefetchAround } from './data.js';
 import { showPeek, showPeekMini, openSheet, closeSheet } from './card.js';
+import { Chrono } from './chrono.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const state = { current: null, filter: 'key', journey: null, open: false, uni: null };
+const state = { current: null, filter: 'key', journey: null, open: false, uni: null, view: 'tree', chrono: null };
 const DIM_FILTERS = new Set(['gold', 'light', 'dark', 'crown', 'scroll', 'fish', 'female']);
 // phones (and small windows) get the flat top-down tree instead of the 3D universe
 const FLAT_MQ = matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)');
@@ -48,12 +49,18 @@ async function boot() {
     if (!routeFromHash()) state.uni.setTimeZ(-60);
   };
   enter.addEventListener('click', go, { once: true });
-  if (/^#\/[pf]\//.test(location.hash) || !state.uni) go();
+  if (/^#\/([pf]\/|t)/.test(location.hash) || !state.uni) go();
 }
 
 // ---------------------------------------------------------------- selection
 function select(p, { open = false, fly = true, push = true } = {}) {
   if (!p) return;
+  if (state.view === 'time' && !open) {
+    state.current = p;
+    state.chrono.setFocus(p, true);
+    if (push) history.replaceState(null, '', `#/t/${p.slug}`);
+    return;
+  }
   state.current = p;
   if (state.uni) { state.uni.setFocus(p); state.uni.openFamily(p); if (fly) state.uni.flyTo(p); }
   const now = $('#now');
@@ -95,6 +102,7 @@ function closeCard() {
   state.open = false;
   closeSheet($('#modal'));
   const p = state.current;
+  if (state.view === 'time') { if (location.hash.startsWith('#/p/')) history.replaceState(null, '', p ? `#/t/${p.slug}` : '#/t'); return; }
   if (location.hash.startsWith('#/p/')) history.replaceState(null, '', p ? `#/f/${p.slug}` : '#/');
   if (p) peek(p);
 }
@@ -126,7 +134,32 @@ function nodeRect(p) {
   if (el) return el.getBoundingClientRect();
   return null;
 }
+function setView(v, p) {
+  if (v === state.view) return;
+  state.view = v;
+  document.body.classList.toggle('chrono-on', v === 'time');
+  $('#btn-time').setAttribute('aria-pressed', String(v === 'time'));
+  if (v === 'time') {
+    stopJourney();
+    if (!state.chrono) state.chrono = new Chrono($('#chrono'), {
+      onOpen: q => { state.current = q; openCard(q); },
+      onTree: q => { setView('tree'); select(q); },
+    });
+    $('#peek').hidden = true;
+    state.uni && state.uni.sleep(true);
+    state.chrono.show(p || state.current);
+    history.replaceState(null, '', (p || state.current) ? `#/t/${(p || state.current).slug}` : '#/t');
+  } else {
+    state.chrono && state.chrono.hide();
+    state.uni && state.uni.sleep(false);
+    if (state.current && !state.open) select(state.current);
+    else history.replaceState(null, '', '#/');
+  }
+}
 function routeFromHash() {
+  const t = location.hash.match(/^#\/t(?:\/(.+))?$/);
+  if (t) { if (state.open) closeCard(); const p = t[1] && DB.bySlug.get(decodeURIComponent(t[1])); if (state.view !== 'time') setView('time', p); else if (p) select(p, { push: false }); return true; }
+  if (state.view === 'time') setView('tree');
   const m = location.hash.match(/^#\/([pf])\/(.+)$/);
   const p = m && DB.bySlug.get(decodeURIComponent(m[2]));
   if (!p) { if (state.open) closeCard(); return false; }
@@ -258,6 +291,7 @@ function bindUI() {
   $$('.filters button').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.f)));
   $('#btn-journey').addEventListener('click', () => state.journey ? stopJourney() : startJourney());
   $('#btn-list').addEventListener('click', openDrawer);
+  $('#btn-time').addEventListener('click', () => setView(state.view === 'time' ? 'tree' : 'time'));
   $('#btn-about').addEventListener('click', () => { $('#about').hidden = false; });
   $('#about').addEventListener('click', e => { if (e.target.id === 'about' || e.target.closest('[data-close]')) $('#about').hidden = true; });
   $('.legend-toggle').addEventListener('click', e => { const l = $('.legend'); l.classList.toggle('collapsed'); e.currentTarget.setAttribute('aria-expanded', String(!l.classList.contains('collapsed'))); });
@@ -308,6 +342,7 @@ function bindUI() {
       if (!$('#about').hidden) $('#about').hidden = true;
       else if (state.open) closeCard();
       else if (!d.hidden) d.hidden = true;
+      else if (state.view === 'time') state.chrono.clear();
       else clearFocus();
       return;
     }

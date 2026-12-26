@@ -32,6 +32,9 @@
       <ul id="results" role="listbox" hidden></ul>
     </div>
     <nav class="tools">
+      <button id="btn-time" class="pill" aria-pressed="false" title="Lifespans and key moments on a timeline">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M6 8h7M9 16h9M6 6v4M13 6v4M9 14v4M18 14v4"/></svg><span>Timeline</span>
+      </button>
       <button id="btn-journey" class="pill" aria-pressed="false" title="Auto-travel through the people of scripture">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Journey</span>
       </button>
@@ -82,6 +85,12 @@
       <div id="tl-head" class="tl-head"><span></span></div>
     </div>
   </footer>
+
+  <section id="chrono" class="chrono" hidden aria-label="Lifespan timeline">
+    <canvas aria-label="Timeline of every person's lifespan with key moments of scripture"></canvas>
+    <div class="ch-pop" hidden role="dialog"></div>
+    <div class="ch-zoom"><button data-z="out" aria-label="Zoom out">−</button><button data-z="in" aria-label="Zoom in">+</button></div>
+  </section>
 
   <div id="peek" class="peek" hidden></div>
 

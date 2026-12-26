@@ -776,6 +776,10 @@ export class Universe {
     this.frame = 0;
   }
 
+  sleep(on) {
+    this.renderer.setAnimationLoop(on ? null : () => this.tick());
+    if (!on) this.clock.getDelta();
+  }
   // ------------------------------------------------------------ loop
   tick() {
     const dt = Math.min(0.05, this.clock.getDelta());

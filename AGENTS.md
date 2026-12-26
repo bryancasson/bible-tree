@@ -6,8 +6,10 @@ Immersive 3D "family tree" of every person named in the Bible. Static SPA (vanil
 - `public/` — deployed site (Firebase `hosting.public`)
   - `js/app.js` controller (timeline, cycling/filters, search, browse, hash routes `#/f/<slug>` focus, `#/p/<slug>` open card)
   - `js/universe.js` three.js scene (node shader: light rays / dark haze / gold ring; gold lines; golden thread tube; DOM plates sized by tier)
+  - `js/chrono.js` lifespan timeline (canvas 2D): bars from `data/chrono.json`, lane packing per zoom, key moments above the axis, popovers; toggled by `#btn-time`, routes `#/t` and `#/t/<slug>`
   - `js/card.js` game cards + exploding detail sheet; `js/art.js` procedural SVG scenes/figures/emblems; `js/data.js` data + NIV links
   - `vendor/` three.js + Line2 add-ons (imports rewritten to `./`; `three` resolved via import map in index.html)
+  - `data/chrono.json` lifespans `s:[i,start,end,kind]` (0 recorded, 1 estimated, 2 genealogy-only), reigns `r`, key moments `m` — written by build_data.py
   - `data/index.json` compact index (all people) + `data/d/NNN.json` detail chunks (100 people each, loaded on demand)
 - `tools/build_data.py` builds `public/data/` from Theographic Bible Metadata (cached in `$BT_RAW`, default `/tmp/bt`, auto-downloads)
 - `tools/curation.py` scripture-cited believer/villain/mixed verdicts, Jesus connections, roles, year pins

@@ -593,6 +593,69 @@ for c, d in details.items():
     with open(os.path.join(OUT, 'd', f'{c:03d}.json'), 'w') as fh:
         json.dump(d, fh, ensure_ascii=False, separators=(',', ':'))
 
+
+# ---------------------------------------------------------------- lifespan timeline + key moments
+def dur_years(d):
+    """Theographic durations: '930Y', '2.5Y', '7D', '3M', '1Y6M', '2W'."""
+    tot = 0.0
+    for n, u in re.findall(r'([\d.]+)([YMWD])', d or ''):
+        tot += float(n) * {'Y': 1, 'M': 1 / 12, 'W': 1 / 52, 'D': 1 / 365}[u]
+    return tot
+
+
+life_ev, reigns, moments = {}, [], []
+for eid, e in events.items():
+    t, st = e.get('title') or '', e.get('startDate')
+    if st is None:
+        continue
+    st, du = int(re.match(r'-?\d+', st).group()), dur_years(e.get('duration'))
+    who = [idx[p] for p in e.get('participants', []) if p in idx]
+    if t.startswith('Lifetime of'):
+        for p in e.get('participants', []):
+            if p in idx: life_ev[p] = (st, st + round(du))
+        continue
+    if t.startswith('Reign of') and who:
+        reigns.append([who[0], st, round(st + max(du, 0.5), 1)])
+        continue
+    vs = [verses[v]['osisRef'] for v in e.get('verses', []) if v in verses]
+    vs.sort(key=osis_key)
+    weight = sum(scores[p] for p in e.get('participants', []) if p in scores and p not in SPIRITS) + 2 * len(vs) ** .5
+    moments.append([t, st, round(du, 2), who[:12], vs[0] if vs else '', round(weight, 1), float(e.get('sortKey') or st)])
+moments.sort(key=lambda m: m[6])
+for m in moments: m.pop()
+
+spans = []
+for r in order:
+    f = people[r]
+    if r in SPIRITS or r == GOD:
+        continue
+    by, dy = f.get('birthYear'), f.get('deathYear')
+    if r in life_ev:
+        a, b, k = *life_ev[r], 0
+    elif by and dy:
+        a, b, k = int(by), int(dy), 0
+    else:
+        core = verse_years(f, True)
+        if core:
+            med = statistics.median(core)
+            core = [y for y in core if abs(y - med) <= 300] or core
+        if by:
+            a = int(by); b = max(max(core) if core else a, a + 40); k = 1
+        elif dy:
+            b = int(dy); a = b - 60; k = 1
+        elif core:
+            a = min(year[r], min(core)) - 5; b = max(max(core), a + 30); k = 1
+        else:
+            a = year[r]; b = a + 40; k = 2
+        b = min(b, a + 130)
+    spans.append([idx[r], a, b, k])
+
+with open(os.path.join(OUT, 'chrono.json'), 'w') as fh:
+    json.dump({'v': 1, 'fields': {'s': ['i', 'start', 'end', 'kind(0 recorded,1 estimated,2 genealogy only)'],
+                                  'r': ['i', 'start', 'end'], 'm': ['title', 'start', 'years', 'people', 'ref', 'weight']},
+               's': spans, 'r': reigns, 'm': moments}, fh, ensure_ascii=False, separators=(',', ':'))
+print('chrono spans', len(spans), 'recorded', sum(1 for x in spans if x[3] == 0), 'reigns', len(reigns), 'moments', len(moments))
+
 sz = os.path.getsize(os.path.join(OUT, 'index.json'))
 print('people', len(index_people), 'edges', len(edges), 'chunks', len(details), 'index KB', sz // 1024)
 print(sorted(stats.items(), key=str))

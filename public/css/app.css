@@ -656,3 +656,41 @@ body.flat .peek-actions .btn { flex: 1; justify-content: center; height: 44px; }
 body.flat .peek-actions .nav-btn { width: 44px; height: 44px; flex: none; box-shadow: var(--shadow-sm); }
 body.flat .conn-toggle { order: -1; flex-basis: 100%; justify-content: center; }
 body.flat .conn-toggle button { flex: 1; max-width: 160px; }
+
+/* ---------------------------------------------------------------- lifespan timeline */
+.chrono { position: fixed; inset: 0; z-index: 10; background: linear-gradient(180deg, #fbf7ee 0%, #f5f0e5 100%); }
+.chrono canvas { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+body.chrono-on #universe, body.chrono-on #plates, body.chrono-on .legend, body.chrono-on .cycler,
+body.chrono-on footer.timeline, body.chrono-on #peek, body.chrono-on #btn-journey { display: none !important; }
+#btn-time svg { stroke-width: 1.9; }
+.ch-zoom { position: absolute; right: 16px; bottom: 58px; display: flex; gap: 6px; }
+.ch-zoom button { width: 34px; height: 34px; border-radius: 50%; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--shadow-sm); font: 500 18px/1 var(--ui); color: var(--ink-2); }
+.ch-zoom button:hover { border-color: var(--gold-2); }
+.ch-pop {
+  position: absolute; z-index: 3; width: min(340px, calc(100vw - 20px)); padding: 16px 18px 14px; border-radius: 14px;
+  background: var(--bg-2); border: 1px solid var(--line); box-shadow: var(--shadow-lg); animation: drop .2s var(--ease);
+  max-height: calc(100vh - 140px); overflow-y: auto;
+}
+.ch-pop .x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
+.ch-pop .x:hover { background: #f3ecdd; }
+.ch-pop .x svg { width: 14px; height: 14px; fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+.ch-kick { display: block; font: 600 10px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--gold-3); padding-right: 26px; }
+.ch-kick.ev { color: #b14a31; }
+.ch-pop h3 { margin: 4px 0 2px; font: 700 25px/1.1 var(--display); }
+.ch-when { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.ch-when i { color: var(--mute); font-style: normal; }
+.ch-when a { color: var(--gold-3); }
+.ch-bio { margin: 8px 0 0; font: 500 15px/1.4 var(--display); color: var(--ink); }
+.ch-bio:empty { display: none; }
+.ch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; }
+.ch-row > span { font: 600 10px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); margin-right: 3px; }
+.ch-row button { padding: 3px 9px; border-radius: 999px; background: #f3ecdd; font-size: 12px; color: var(--ink); }
+.ch-row button:hover { background: #ecdfbf; }
+.ch-row button.ev { background: #f8e6df; color: #8e2f1c; }
+.ch-row em { font-size: 12px; color: var(--mute); font-style: normal; }
+.ch-act { display: flex; gap: 14px; margin-top: 12px; }
+.ch-act button { font: 600 13px var(--ui); color: var(--gold-3); padding: 0; }
+.ch-act .ch-tree { color: var(--ink-2); }
+.ch-act button:hover { text-decoration: underline; }
+body.flat .ch-zoom { display: none; }
+body.flat.chrono-on .topbar { background: linear-gradient(#fbf7ee, rgba(251, 247, 238, 0)); }
