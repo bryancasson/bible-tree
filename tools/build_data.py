@@ -10,7 +10,7 @@ import json, math, os, re, random, statistics, sys, urllib.request
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(__file__))
-from curation import LIGHT, DARK, MIXED, DIVINE, JESUS_LINKS, ROLES, YEAR_OVERRIDES
+from curation import LIGHT, DARK, MIXED, DIVINE, JESUS_LINKS, ROLES, YEAR_OVERRIDES, TRIBE_EXTRA
 
 RAW = os.environ.get('BT_RAW', '/tmp/bt')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -429,6 +429,9 @@ for g in groups:
         if n == 'Tribe of ' + t:
             for m in g.get('members', []):
                 tribe_angle[m] = i / 12 * math.tau
+for _slug, _tn in TRIBE_EXTRA.items():
+    _rid = BY_SLUG.get(_slug)
+    if _rid: person_tribe.setdefault(_rid, set()).add(_tn)
 rng = random.Random(7)
 angle, radius = {}, {}
 for r in order:

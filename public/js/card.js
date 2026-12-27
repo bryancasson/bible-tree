@@ -1,7 +1,7 @@
 import { DB, detail, esc, approxYear, refLink, refLabel, nivUrl, bioHtml, pathToJesus, displayName, prefetchAround } from './data.js';
 import { cardArt, emblem } from './art.js';
 
-const TRIBE_COL = { Judah: '#b08d2a', Levi: '#4a8f86', Benjamin: '#7b5f8e', Joseph: '#5f8f5f', Reuben: '#a8553c', Simeon: '#5b7fa6', Issachar: '#b07a3a', Zebulun: '#4789a0', Dan: '#55608f', Naphtali: '#7a9464', Gad: '#8f4f63', Asher: '#8f8a3f' };
+const TRIBE_COL = { Judah: '#b08d2a', Levi: '#4a8f86', Benjamin: '#7b5f8e', Joseph: '#5f8f5f', Manasseh: '#4f7d5e', Ephraim: '#3f7d6a', Reuben: '#a8553c', Simeon: '#5b7fa6', Issachar: '#b07a3a', Zebulun: '#4789a0', Dan: '#55608f', Naphtali: '#7a9464', Gad: '#8f4f63', Asher: '#8f8a3f' };
 const tribeBadge = t => { const n = t.split(' & ')[0]; return `<span class="gc-tribe" title="Tribe of ${esc(t)}"><i style="--tc:${TRIBE_COL[n] || '#8a7a55'}"><b>${esc(n[0])}</b></i></span>`; };
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -402,3 +402,16 @@ for _s in KINGS_JUDAH:
 for _s in KINGS_ISRAEL:
     ROLES.setdefault(_s, 'King of Israel')
 ROLES['athaliah_359'] = 'Queen of Judah'
+
+# Scripture-attested tribal membership missing from Theographic's peopleGroups
+TRIBE_EXTRA = {
+    'paul_2479': 'Benjamin',      # Rom 11:1, Phil 3:5
+    'saul_2478': 'Benjamin',      # 1 Sam 9:1-2 (son of Kish)
+    'abner_57': 'Benjamin',       # 1 Sam 14:50-51 (son of Ner)
+    'mordecai_2107': 'Benjamin',  # Esth 2:5 (son of Kish)
+    'esther_1343': 'Benjamin',    # Esth 2:5-7 (Mordecai's cousin)
+    'samson_2468': 'Dan',         # Judg 13:2 (Danite of Zorah)
+    'barak_401': 'Naphtali',      # Judg 4:6 (Kedesh in Naphtali)
+    'gideon_1314': 'Manasseh',    # Judg 6:15 (Abiezrite of Manasseh)
+    'joab_1617': 'Judah',         # 1 Chr 2:16 (son of Zeruiah, Jesse's line)
+}
