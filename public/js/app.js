@@ -53,7 +53,7 @@ async function boot() {
 }
 
 // ---------------------------------------------------------------- selection
-function select(p, { open = false, fly = true, push = true } = {}) {
+function select(p, { open = false, fly = true, push = true, locate = false } = {}) {
   if (!p) return;
   if (state.view === 'time' && !open) {
     state.current = p;
@@ -62,7 +62,12 @@ function select(p, { open = false, fly = true, push = true } = {}) {
     return;
   }
   state.current = p;
-  if (state.uni) { state.uni.setFocus(p); state.uni.openFamily(p); if (fly) state.uni.flyTo(p); }
+  if (state.uni) {
+    const treeOpen = !!(state.uni.famViews && state.uni.famViews.length);
+    state.uni.setFocus(p);
+    if (!locate || treeOpen) state.uni.openFamily(p);
+    if (fly) state.uni.flyTo(p);
+  }
   const now = $('#now');
   now.querySelector('.now-era').textContent = `${DB.eras[p.era].name} · ${p.role}`;
   now.querySelector('.now-name').textContent = displayName(p);
@@ -341,7 +346,7 @@ function bindUI() {
   q.addEventListener('blur', () => setTimeout(() => { ul.hidden = true; }, 160));
   q.addEventListener('focus', () => { if (q.value.trim()) renderResults(results); });
   ul.addEventListener('mousedown', e => { const li = e.target.closest('[data-i]'); if (li) pick(DB.people[+li.dataset.i]); });
-  function pick(p) { stopJourney(); ul.hidden = true; q.value = ''; q.blur(); if (state.uni) state.uni.setTimeZ(p.z); select(p); }
+  function pick(p) { stopJourney(); ul.hidden = true; q.value = ''; q.blur(); if (state.uni && state.view !== 'time') state.uni.setTimeZ(p.z); select(p, { locate: true }); }
 
   addEventListener('keydown', e => {
     if (e.target.matches('input, textarea')) return;
