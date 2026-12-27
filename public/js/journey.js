@@ -104,6 +104,11 @@ export class Journeys {
     if (!this.data) return { s: this.s, x0: 0, y0: 0, x1: 1, y1: 1 };
     return this.boxFit(...this.data.core);
   }
+  stopBox(p) {   // city-level frame: ~30 world-px (~45 km) across the stage
+    const [l, t, r, b] = this.stage();
+    const w = Math.min((r - l), (b - t)) / 30;
+    return { s: Math.min(w, 12), x0: p.x - 15, y0: p.y - 15, x1: p.x + 15, y1: p.y + 15 };
+  }
   journeyBox(jn) {
     const pts = jn.stops;
     return this.boxFit(Math.min(...pts.map(p => p.x)), Math.min(...pts.map(p => p.y)),
@@ -316,8 +321,7 @@ export class Journeys {
       if (k >= jn.stops.length) { this._stopPlay(); this.stop = -1; this.draw(); this.renderPanel(); return; }
       this.stop = k;
       const p = jn.stops[k];
-      const span = Math.max(70, 130 / this.s);
-      this.flyTo(this.boxFit(p.x - span, p.y - span, p.x + span, p.y + span), 900);
+      this.flyTo(this.stopBox(p), 900);
       const row = this.panel.querySelector(`[data-stop="${k}"]`);
       if (row) { this.panel.querySelectorAll('[data-stop].on').forEach(x => x.classList.remove('on')); row.classList.add('on'); row.scrollIntoView({ block: 'nearest' }); }
       this.draw();
@@ -473,8 +477,7 @@ export class Journeys {
         this.stop = k;
         this.panel.querySelectorAll('[data-stop].on').forEach(x => x.classList.remove('on'));
         b.classList.add('on');
-        const span = Math.max(70, 130 / this.s);
-        this.flyTo(this.boxFit(p.x - span, p.y - span, p.x + span, p.y + span), 700);
+        this.flyTo(this.stopBox(p), 700);
         this.showPop(p, k);
         this.draw();
       }
