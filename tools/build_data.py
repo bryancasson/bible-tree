@@ -10,7 +10,7 @@ import json, math, os, re, random, statistics, sys, urllib.request
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(__file__))
-from curation import LIGHT, DARK, MIXED, DIVINE, JESUS_LINKS, ROLES, YEAR_OVERRIDES, TRIBE_EXTRA
+from curation import LIGHT, DARK, MIXED, DIVINE, JESUS_LINKS, ROLES, YEAR_OVERRIDES, TRIBE_EXTRA, PAUL_KIN
 
 RAW = os.environ.get('BT_RAW', '/tmp/bt')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -605,6 +605,7 @@ index = {
     'books': {k: BOOK_NAME[k] for k in BOOK_NAME},
     'jm': met_year,
     'tr': {str(idx[r]): ' & '.join(sorted(ts)) for r, ts in person_tribe.items() if r in idx},
+    'pk': {str(idx[BY_SLUG[sg]]): osis for sg, osis in PAUL_KIN.items() if BY_SLUG.get(sg) in idx},
     'p': index_people,
     'e': edges,
 }

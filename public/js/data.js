@@ -22,6 +22,7 @@ export async function loadIndex(onProgress) {
     mentions: a[F.mentions], tier: a[F.tier], scene: a[F.scene], gen: a[F.gen],
     meet: raw.jm && raw.jm[i] !== undefined ? raw.jm[i] : a[F.year],
     tribe: raw.tr && raw.tr[i],
+    paulKin: raw.pk && raw.pk[i],
     parents: [], children: [], partners: [], siblings: [], jesus: false,
   }));
   DB.people.forEach(p => DB.bySlug.set(p.slug, p));

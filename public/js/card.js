@@ -259,6 +259,10 @@ function panels(p, d) {
   if (p.siblings.length) rows.push(['Siblings', p.siblings]);
   if (p.children.length) rows.push(['Children', p.children]);
   if (rows.length) out.push(`<section class="panel">${h4('fam', 'Family')}<div class="fam">${rows.map(([k, arr]) => `<div class="fam-row"><span>${k}</span><div class="chips">${arr.slice(0, 30).map(i => personChip(i)).join('')}${arr.length > 30 ? `<span class="chip">+${arr.length - 30} more</span>` : ''}</div></div>`).join('')}</div></section>`);
+  if (p.paulKin) {
+    const paul = DB.bySlug.get('paul_2479');
+    out.push(`<section class="panel">${h4('fam', 'Possibly related to Paul')}<p class="bio">Paul greets ${esc(displayName(p))} as his <i>syngenēs</i> — “kinsman” — in ${refLink(p.paulKin)}. Scholars differ on whether this means a blood relative or a fellow Jew; Paul uses the same word of all his people in ${refLink('Rom.9.3')}.</p><div class="chips">${paul ? personChip(paul.i) : ''}</div></section>`);
+  }
 
   if (p === DB.jesus) {
     out.push(`<section class="panel wide">${h4('line', 'Connected to Jesus')}<div class="chips">${DB.jesus.jesusLinks.map(i => personChip(i)).join('')}</div></section>`);

@@ -415,3 +415,14 @@ TRIBE_EXTRA = {
     'gideon_1314': 'Manasseh',    # Judg 6:15 (Abiezrite of Manasseh)
     'joab_1617': 'Judah',         # 1 Chr 2:16 (son of Zeruiah, Jesse's line)
 }
+
+# Paul's syngeneis ("kinsmen") greeted in Romans 16 - possibly blood relatives,
+# possibly just fellow Jews; scholars differ (cf. Rom 9:3)
+PAUL_KIN = {
+    'andronicus_265': 'Rom.16.7',
+    'junia_1764': 'Rom.16.7',
+    'herodion_1508': 'Rom.16.11',
+    'lucius_1833': 'Rom.16.21',
+    'jason_742': 'Rom.16.21',
+    'sopater_2770': 'Rom.16.21',
+}
