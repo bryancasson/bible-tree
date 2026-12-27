@@ -2,11 +2,12 @@ import { DB, loadIndex, matches, esc, fmtYear, displayName, prefetchAround } fro
 import { showPeek, showPeekMini, openSheet, closeSheet } from './card.js';
 import { Chrono } from './chrono.js';
 import { Gmap } from './gmap.js';
+import { Journeys } from './journey.js';
 import './verse.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const state = { current: null, filter: 'key', journey: null, open: false, uni: null, view: 'tree', chrono: null, gmap: null };
+const state = { current: null, filter: 'key', journey: null, open: false, uni: null, view: 'tree', chrono: null, gmap: null, jrn: null };
 const DIM_FILTERS = new Set(['gold', 'light', 'dark', 'crown', 'scroll', 'fish', 'female']);
 // phones (and small windows) get the flat top-down tree instead of the 3D universe
 const FLAT_MQ = matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)');
@@ -52,7 +53,7 @@ async function boot() {
     if (!routeFromHash()) state.uni.setTimeZ(-60);
   };
   enter.addEventListener('click', go, { once: true });
-  if (/^#\/([pf]\/|t)/.test(location.hash) || !state.uni) go();
+  if (/^#\/([pf]\/|[tmj](\/|$))/.test(location.hash) || !state.uni) go();
 }
 
 // ---------------------------------------------------------------- selection
@@ -69,6 +70,11 @@ function select(p, { open = false, fly = true, push = true, locate = false } = {
     state.gmap.setFocus(p, true);
     if (push) history.replaceState(null, '', '#/m');
     return;
+  }
+  if (state.view === 'journey' && !open) {   // selecting a person here just opens their card
+    state.current = p;
+    if (push) history.replaceState(null, '', '#/j');
+    return openCard(p, null, false);
   }
   state.current = p;
   if (state.uni) {
@@ -126,6 +132,7 @@ function closeCard() {
   const p = state.current;
   if (state.view === 'time') { if (location.hash.startsWith('#/p/')) history.replaceState(null, '', p ? `#/t/${p.slug}` : '#/t'); return; }
   if (state.view === 'map') { if (location.hash.startsWith('#/p/')) history.replaceState(null, '', '#/m'); return; }
+  if (state.view === 'journey') { if (location.hash.startsWith('#/p/')) history.replaceState(null, '', state.jrn && state.jrn.j >= 0 ? `#/j/${state.jrn.journey().id}` : '#/j'); return; }
   if (location.hash.startsWith('#/p/')) history.replaceState(null, '', p ? `#/f/${p.slug}` : '#/');
   if (p) peek(p);
 }
@@ -162,11 +169,14 @@ function setView(v, p) {
   state.view = v;
   document.body.classList.toggle('chrono-on', v === 'time');
   document.body.classList.toggle('maps-on', v === 'map');
+  document.body.classList.toggle('jrny-on', v === 'journey');
   $('#btn-time').setAttribute('aria-pressed', String(v === 'time'));
   $('#btn-map').setAttribute('aria-pressed', String(v === 'map'));
+  $('#btn-jrn').setAttribute('aria-pressed', String(v === 'journey'));
   if (v === 'tree') {
     state.chrono && state.chrono.hide();
     state.gmap && state.gmap.hide();
+    state.jrn && state.jrn.hide();
     state.uni && state.uni.sleep(false);
     if (state.current && !state.open) select(state.current);
     else history.replaceState(null, '', '#/');
@@ -177,6 +187,7 @@ function setView(v, p) {
   state.uni && state.uni.sleep(true);
   if (v === 'time') {
     state.gmap && state.gmap.hide();
+    state.jrn && state.jrn.hide();
     if (!state.chrono) state.chrono = new Chrono($('#chrono'), {
       onOpen: q => { state.current = q; openCard(q); },
       onTree: q => { setView('tree'); select(q); },
@@ -184,8 +195,9 @@ function setView(v, p) {
     });
     state.chrono.show(p || state.current);
     history.replaceState(null, '', (p || state.current) ? `#/t/${(p || state.current).slug}` : '#/t');
-  } else {
+  } else if (v === 'map') {
     state.chrono && state.chrono.hide();
+    state.jrn && state.jrn.hide();
     if (!state.gmap) state.gmap = new Gmap($('#gmap'), {
       onOpen: q => { state.current = q; openCard(q); },
       onTree: q => { setView('tree'); select(q); },
@@ -193,6 +205,15 @@ function setView(v, p) {
     });
     state.gmap.show(p || state.current);
     history.replaceState(null, '', '#/m');
+  } else {
+    state.chrono && state.chrono.hide();
+    state.gmap && state.gmap.hide();
+    if (!state.jrn) state.jrn = new Journeys($('#jrny'), {
+      onOpen: q => { state.current = q; openCard(q); },
+      onEra: k => markEra(k),
+    });
+    state.jrn.show();
+    if (!location.hash.startsWith('#/j')) history.replaceState(null, '', '#/j');
   }
 }
 function routeFromHash() {
@@ -204,6 +225,16 @@ function routeFromHash() {
     if (state.view !== 'map') setView('map', state.current);
     const pl = m2[1] && state.gmap && state.gmap.data && state.gmap.data.places.find(x => x.slug === decodeURIComponent(m2[1]));
     if (pl) state.gmap.setPlace(pl, true);
+    return true;
+  }
+  const m3 = location.hash.match(/^#\/j(?:\/(.+))?$/);
+  if (m3) {
+    if (state.open) closeCard();
+    if (state.view !== 'journey') setView('journey');
+    if (m3[1] && state.jrn && state.jrn.data) {
+      const jn = state.jrn.data.journeys.find(x => x.id === decodeURIComponent(m3[1]));
+      if (jn) state.jrn.select(jn.i);
+    }
     return true;
   }
   if (state.view !== 'tree') setView('tree');
@@ -321,6 +352,10 @@ function scrubTo(e, instant) {
     updateTimeline(z);
     const k = eraForZ(z);
     if (state.gmap && state.gmap.era !== k) state.gmap.selectEra(k);
+  } else if (state.view === 'journey') {
+    updateTimeline(z);
+    const k = eraForZ(z);
+    if (state.jrn) state.jrn.gotoEra(k);
   } else if (state.view === 'time') {
     updateTimeline(z);
     state.chrono && state.chrono.jumpToYear(yearForZ(z));
@@ -328,6 +363,7 @@ function scrubTo(e, instant) {
 }
 function gotoEra(k) {
   if (state.view === 'map') state.gmap && state.gmap.selectEra(k);
+  else if (state.view === 'journey') state.jrn && state.jrn.gotoEra(k);
   else if (state.view === 'time') state.chrono && state.chrono.jumpToYear((DB.eras[k].start + DB.eras[k].end) / 2);
   else state.uni && state.uni.setTimeZ(DB.eras[k].z0 - 30);
 }
@@ -380,6 +416,7 @@ function bindUI() {
   $('#btn-list').addEventListener('click', openDrawer);
   $('#btn-time').addEventListener('click', () => setView(state.view === 'time' ? 'tree' : 'time'));
   $('#btn-map').addEventListener('click', () => setView(state.view === 'map' ? 'tree' : 'map'));
+  $('#btn-jrn').addEventListener('click', () => setView(state.view === 'journey' ? 'tree' : 'journey'));
   $('#btn-about').addEventListener('click', () => { $('#about').hidden = false; });
   $('#about').addEventListener('click', e => { if (e.target.id === 'about' || e.target.closest('[data-close]')) $('#about').hidden = true; });
   $('.legend-toggle').addEventListener('click', e => { const l = $('.legend'); l.classList.toggle('collapsed'); e.currentTarget.setAttribute('aria-expanded', String(!l.classList.contains('collapsed'))); });
@@ -406,6 +443,15 @@ function bindUI() {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         const k = (state.gmap ? state.gmap.era : -1) + (e.key === 'ArrowRight' ? 1 : -1);
         state.gmap && state.gmap.selectEra(Math.min(DB.eras.length - 1, Math.max(-1, k)));
+        e.preventDefault();
+      }
+      return;
+    }
+    if (state.view === 'journey') {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const jn = state.jrn && state.jrn.journey();
+        const era = jn ? jn.era : -1;
+        state.jrn && state.jrn.gotoEra(Math.min(DB.eras.length - 1, Math.max(0, era + (e.key === 'ArrowRight' ? 1 : -1))));
         e.preventDefault();
       }
       return;
@@ -444,6 +490,7 @@ function bindUI() {
       else if (!d.hidden) d.hidden = true;
       else if (state.view === 'time') state.chrono.clear();
       else if (state.view === 'map') state.gmap.clear();
+      else if (state.view === 'journey') state.jrn.clear();
       else clearFocus();
       return;
     }
