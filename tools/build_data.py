@@ -139,16 +139,22 @@ for slug, y in YEAR_OVERRIDES.items():
 # Parents precede children: soft 30-year preference, hard-ish 18..90 year window.
 year = dict(anchor)
 edges_pc = [(p, c) for c in parents for p in parents[c] if p not in SPIRITS and c not in SPIRITS]
-for _ in range(600):
+for _ in range(50000):
     acc = {r: [wanchor[r] * anchor[r], wanchor[r]] for r in people}
     for p, c in edges_pc:
         gap = year[c] - year[p]
         w = 4.0 if gap < 18 or gap > 90 else 0.2
         acc[c][0] += w * (year[p] + 30); acc[c][1] += w
         acc[p][0] += w * (year[c] - 30); acc[p][1] += w
+    delta = 0.0
     for r in people:
         a, w = acc[r]
-        year[r] = a / w if w else year[r]
+        nv = a / w if w else year[r]
+        nv = year[r] + 0.45 * (nv - year[r])
+        delta = max(delta, abs(nv - year[r]))
+        year[r] = nv
+    if delta < 0.05:
+        break
 for r, f in people.items():
     if r in SPIRITS and f.get('birthYear') is None:
         year[r] = anchor[r]
