@@ -2,6 +2,7 @@ import { DB, loadIndex, matches, esc, fmtYear, displayName, prefetchAround } fro
 import { showPeek, showPeekMini, openSheet, closeSheet } from './card.js';
 import { Chrono } from './chrono.js';
 import { Gmap } from './gmap.js';
+import './verse.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];

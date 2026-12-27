@@ -1,4 +1,4 @@
-import { DB, detail, esc, approxYear, refLink, refLabel, nivUrl, bioHtml, pathToJesus, displayName, prefetchAround } from './data.js';
+import { DB, detail, esc, approxYear, refLink, refLabel, bioHtml, pathToJesus, displayName, prefetchAround } from './data.js';
 import { cardArt, emblem } from './art.js';
 
 const TRIBE_COL = { Judah: '#b08d2a', Levi: '#4a8f86', Benjamin: '#7b5f8e', Joseph: '#5f8f5f', Manasseh: '#4f7d5e', Ephraim: '#3f7d6a', Reuben: '#a8553c', Simeon: '#5b7fa6', Issachar: '#b07a3a', Zebulun: '#4789a0', Dan: '#55608f', Naphtali: '#7a9464', Gad: '#8f4f63', Asher: '#8f8a3f' };
@@ -245,7 +245,7 @@ function panels(p, d) {
   }
 
   if (d.k) {
-    out.push(`<section class="panel wide">${h4('q', 'First mentioned')}<blockquote class="quote">“${esc(d.k[1])}”<footer><span>${esc(refLabel(d.k[0]))} · KJV</span><a class="niv-btn" href="${nivUrl(d.k[0])}" target="_blank" rel="noopener">Read in the NIV<svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a></footer></blockquote></section>`);
+    out.push(`<section class="panel wide">${h4('q', 'First mentioned')}<blockquote class="quote">“${esc(d.k[1])}”<footer><span>${esc(refLabel(d.k[0]))} · KJV</span><a class="niv-btn" href="#" data-v="${esc(d.k[0])}">Read reference<svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a></footer></blockquote></section>`);
   }
 
   if (d.b) out.push(`<section class="panel">${h4('story', 'Their story')}<p class="bio">${bioHtml(d.b)}</p></section>`);
@@ -278,7 +278,7 @@ function panels(p, d) {
 
   if (d.r && d.r.length) {
     const more = d.n - d.r.reduce((s, r) => s + spanLen(r), 0);
-    out.push(`<section class="panel ${d.r.length > 30 ? 'wide' : ''}">${h4('ref', `Every mention · NIV`)}<div class="refs">${d.r.map(r => refLink(r)).join('')}${more > 0 ? `<span class="more">and ${more.toLocaleString()} more verses</span>` : ''}</div></section>`);
+    out.push(`<section class="panel ${d.r.length > 30 ? 'wide' : ''}">${h4('ref', `Every mention · BSB`)}<div class="refs">${d.r.map(r => refLink(r)).join('')}${more > 0 ? `<span class="more">and ${more.toLocaleString()} more verses</span>` : ''}</div></section>`);
   }
   return out.join('');
 }

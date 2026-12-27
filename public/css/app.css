@@ -760,3 +760,35 @@ body.maps-on #peek, body.maps-on #btn-journey { display: none !important; }
   .gm-panel .x { top: 14px; right: 14px; }
   .gm-panel h3 { font-size: 24px; }
 }
+
+/* ------------------------------------------------------- scripture reader */
+.vread { position: fixed; inset: 0; z-index: 40; background: rgba(29, 37, 51, .18); }
+.vread[hidden] { display: none; }
+.vread-card {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(430px, 100vw);
+  padding: 26px 26px 30px; overflow-y: auto;
+  background: #fbf7ee; border-left: 1px solid var(--line); box-shadow: var(--shadow-lg);
+  animation: vslide .28s var(--ease);
+}
+@keyframes vslide { from { transform: translateX(30px); opacity: 0; } }
+.vread-card .x { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; }
+.vread-card .x:hover { background: #f3ecdd; }
+.vread-card .x svg { width: 14px; height: 14px; fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+.vread-ref { margin: 4px 0 10px; font: 700 27px/1.1 var(--display); }
+.vread-body { font: 500 15.5px/1.62 var(--display); color: var(--ink); }
+.vread-body h5 { margin: 14px 0 4px; font: 600 12.5px var(--ui); letter-spacing: .05em; color: var(--gold-3); }
+.vread-body p { margin: 8px 0; }
+.vread-body .v b { font: 600 10.5px var(--ui); color: var(--gold-3); vertical-align: super; margin-right: 3px; }
+.vread-body .v.on { background: linear-gradient(180deg, rgba(195,154,46,.18), rgba(195,154,46,.12)); border-radius: 4px; box-shadow: 0 0 0 3px rgba(195,154,46,.14); }
+.vread-body .wj { color: #8e2f1c; font-style: normal; }
+.v-sub { font-size: 13px; color: var(--mute); font-style: italic; }
+.v-load { color: var(--mute); font-style: italic; }
+.vread-credit { margin-top: 22px; font: 500 11px var(--ui); color: var(--mute); }
+.vread-credit a { color: var(--gold-3); }
+@media (max-width: 760px) {
+  .vread-card {
+    top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78vh;
+    border-left: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
+    animation-name: drop;
+  }
+}

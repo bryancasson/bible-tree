@@ -81,7 +81,7 @@ export function approxYear(p, d) {
   return `c. ${fmtYear(p.year)}`;
 }
 
-// OSIS ("Gen.1.1", "Gen.1.1-3", "Num.16.1-16.3") -> readable + NIV link
+// OSIS ("Gen.1.1", "Gen.1.1-3", "Num.16.1-16.3") -> readable label
 export function refLabel(osis) {
   const [a, b] = osis.split('-');
   const [bk, c, v] = a.split('.');
@@ -91,17 +91,15 @@ export function refLabel(osis) {
   if (bp.length === 1) return `${name} ${c}:${v}-${bp[0]}`;
   return bp[0] === c ? `${name} ${c}:${v}-${bp[1]}` : `${name} ${c}:${v}-${bp[0]}:${bp[1]}`;
 }
-export function nivUrl(osis) {
-  return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(refLabel(osis))}&version=NIV`;
-}
+// verse.js turns [data-v] refs into the on-domain scripture reader
 export function refLink(osis, label) {
-  return `<a class="ref" href="${nivUrl(osis)}" target="_blank" rel="noopener" title="Read ${esc(refLabel(osis))} in the NIV">${esc(label || refLabel(osis))}</a>`;
+  return `<a class="ref" href="#" data-v="${esc(osis)}" title="Read ${esc(refLabel(osis))}">${esc(label || refLabel(osis))}</a>`;
 }
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 export function bioHtml(text) {
-  // "[Gen. 1:26](Gen.1.26)" → NIV link; everything else escaped
+  // "[Gen. 1:26](Gen.1.26)" → reader link; everything else escaped
   const parts = []; let last = 0;
   const re = /\[([^\]]+)\]\(([A-Za-z0-9]+\.\d+\.\d+)\)/g; let m;
   while ((m = re.exec(text))) { parts.push(esc(text.slice(last, m.index)), refLink(m[2], m[1])); last = re.lastIndex; }
