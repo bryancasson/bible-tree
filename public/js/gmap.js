@@ -44,7 +44,11 @@ export class Gmap {
         rect: el.tagName === 'rect' ? [0, 0, +el.getAttribute('width'), +el.getAttribute('height')] : null,
       }));
       for (const l of layers) if (l.d) l.p2d = new Path2D(l.d);
-      this.data = { places, personPlaces, layers, w: raw.w, h: raw.h, ev: raw.ev || {}, rt: raw.rt || {} };
+      const att = places.filter(p => p.vc >= 3);
+      const xs = att.map(p => p.x).sort((a, b) => a - b), ys = att.map(p => p.y).sort((a, b) => a - b);
+      const q = (a, f) => a[Math.floor(a.length * f)];
+      const core = [q(xs, 0.02), q(ys, 0.02), q(xs, 0.98), q(ys, 0.98)];
+      this.data = { places, personPlaces, layers, w: raw.w, h: raw.h, ev: raw.ev || {}, rt: raw.rt || {}, core };
       return this.data;
     });
     return this.loading;
@@ -62,7 +66,7 @@ export class Gmap {
     if (pl) return this.setPlace(pl, true);
     if (p) this.setFocus(p, true); else this.draw();
   }
-  hide() { this.active = false; this.host.hidden = true; this.closePop(); }
+  hide() { this.active = false; this.host.hidden = true; this.closePop(); this._stopMarch(); }
   boxFit(x0, y0, x1, y1) {
     const pad = Math.max((x1 - x0), (y1 - y0)) * 0.12 + 30;
     x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
@@ -77,11 +81,9 @@ export class Gmap {
     this.oy = this.top + (this.H - this.top - 60 - (b.y1 - b.y0) * this.s) / 2 - b.y0 * this.s;
     this.clampView();
   }
-  coreBox() {   // the biblical heartland: well-attested places only
+  coreBox() {   // the biblical heartland: dense region, far outliers trimmed
     if (!this.data) return { s: this.s, x0: 0, y0: 0, x1: 1, y1: 1 };
-    const ps = this.data.places.filter(p => p.vc >= 3);
-    return this.boxFit(Math.min(...ps.map(p => p.x)), Math.min(...ps.map(p => p.y)),
-                       Math.max(...ps.map(p => p.x)), Math.max(...ps.map(p => p.y)));
+    return this.boxFit(...this.data.core);
   }
   eraBox(k) {
     const ps = this.data.places.filter(p => p.era === k);
@@ -157,8 +159,6 @@ export class Gmap {
       if (l.stroke) { c.strokeStyle = l.stroke; c.lineWidth = l.sw || 1; c.stroke(l.p2d); }
     }
     c.restore();
-    c.strokeStyle = 'rgba(150, 132, 100, .4)'; c.lineWidth = 1;
-    c.strokeRect(bx + .5, by + .5, bw, bh);
 
     // focus person's life-line (birth -> death)
     const focusSet = new Set();
@@ -176,20 +176,35 @@ export class Gmap {
       }
     }
 
-    // era journey trails
+    // era journey trails — animated draw-in, then marching dashes
     const eraOn = this.era >= 0;
     if (eraOn) {
       const accent = (DB.eras[this.era] || {}).accent || '#a4553a';
-      c.strokeStyle = accent; c.globalAlpha = 0.7; c.lineWidth = 1.6; c.setLineDash([5, 4]);
+      const now = performance.now();
+      const prog = Math.min(1, (now - (this._eraAt || now)) / 1400);
+      c.strokeStyle = accent; c.globalAlpha = 0.8; c.lineWidth = 1.8;
+      c.setLineDash([5, 4]); c.lineDashOffset = -((now / 60) % 9);
       for (const [t, pts] of this.data.rt[this.era] || []) {
-        const xy = pts.map(n => [this.X(d.places[n].x), this.Y(d.places[n].y)])
-          .filter(([x, y]) => x > -60 && x < W + 60 && y > -60 && y < H + 60);
+        const xy = pts.map(n => [this.X(d.places[n].x), this.Y(d.places[n].y)]);
         if (xy.length < 2) continue;
+        let total = 0;
+        const seg = [];
+        for (let i = 1; i < xy.length; i++) {
+          const dl = Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]);
+          seg.push(dl); total += dl;
+        }
+        if (!total) continue;
+        let rem = prog * total;
         c.beginPath(); c.moveTo(xy[0][0], xy[0][1]);
-        for (let i = 1; i < xy.length; i++) c.lineTo(xy[i][0], xy[i][1]);
+        for (let i = 1; i < xy.length; i++) {
+          const dl = seg[i - 1]; if (rem <= 0) break;
+          const f = Math.min(1, rem / dl);
+          c.lineTo(xy[i - 1][0] + (xy[i][0] - xy[i - 1][0]) * f, xy[i - 1][1] + (xy[i][1] - xy[i - 1][1]) * f);
+          rem -= dl;
+        }
         c.stroke();
       }
-      c.setLineDash([]); c.globalAlpha = 1;
+      c.setLineDash([]); c.lineDashOffset = 0; c.globalAlpha = 1;
     }
 
     // places
@@ -238,6 +253,18 @@ export class Gmap {
       }
       c.globalAlpha = 1;
     }
+    // feather the map's edges into the page — no visible border, ever
+    const FD = Math.min(bw, bh) * 0.14;
+    const bg = '#faf6ec', tr = 'rgba(250,246,236,0)';
+    const grad = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+      const g = c.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, bg); g.addColorStop(1, tr);
+      c.fillStyle = g; c.fillRect(rx, ry, rw, rh);
+    };
+    grad(bx, by, bx, by + FD, bx, by, bw, FD);
+    grad(bx, by + bh, bx, by + bh - FD, bx, by + bh - FD, bw, FD);
+    grad(bx, by, bx + FD, by, bx, by, FD, bh);
+    grad(bx + bw, by, bx + bw - FD, by, bx + bw - FD, by, FD, bh);
     this.eraBar && this.eraBar.classList.toggle('on', eraOn);
   }
 
@@ -267,11 +294,18 @@ export class Gmap {
 
   selectEra(k) {
     if (!this.data) return;
-    this.era = k; this.place = null; this.focus = null; this.closePop();
-    if (k < 0) { this.hidePanel(); this.flyTo(this.coreBox()); }
-    else { this.showPanel(k); this.flyTo(this.eraBox(k)); }
+    this.era = k; this._eraAt = performance.now();
+    this.place = null; this.focus = null; this.closePop();
+    if (k < 0) { this.hidePanel(); this.flyTo(this.coreBox()); this._stopMarch(); }
+    else { this.showPanel(k); this.flyTo(this.eraBox(k)); this._startMarch(); }
     this.syncEraBar(); this.draw();
   }
+  _startMarch() {
+    this._stopMarch();
+    const loop = () => { if (this.era < 0 || !this.active) return; this.render(); this._march = requestAnimationFrame(loop); };
+    this._march = requestAnimationFrame(loop);
+  }
+  _stopMarch() { if (this._march) { cancelAnimationFrame(this._march); this._march = 0; } }
   hidePanel() { if (this.panel) this.panel.hidden = true; }
   showPanel(k) {
     const e = DB.eras[k]; if (!e || !this.panel) return;
