@@ -10,7 +10,7 @@ import json, math, os, re, random, statistics, sys, urllib.request
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(__file__))
-from curation import LIGHT, DARK, MIXED, DIVINE, JESUS_LINKS, ROLES, YEAR_OVERRIDES, TRIBE_EXTRA, PAUL_KIN
+from curation import LIGHT, DARK, MIXED, DIVINE, JESUS_LINKS, ROLES, YEAR_OVERRIDES, TRIBE_EXTRA, PAUL_KIN, MAP_ERAS
 
 RAW = os.environ.get('BT_RAW', '/tmp/bt')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -647,11 +647,12 @@ for pid, f in places.items():
     x, y = mproject(lat, lng)
     vys = sorted(verses[v]['yearNum'] for v in f.get('verses', []) if v in verses and 'yearNum' in verses[v])
     era = era_of(vys[len(vys) // 2]) if vys else 10
+    eas = sorted({era_of(y) for y in vys} | ({i for i, e in enumerate(ERAS) if e[2] <= vys[-1] and vys[0] <= e[3]} if vys else set()) | {era})
     born = sorted((idx[r] for r in f.get('peopleBorn', []) if r in idx), key=lambda i: -scores[order[i]])[:12]
     died = sorted((idx[r] for r in f.get('peopleDied', []) if r in idx), key=lambda i: -scores[order[i]])[:12]
     refs = sorted((verses[v]['osisRef'] for v in f.get('verses', []) if v in verses), key=osis_key)
     place_rows.append([pid, f['placeLookup'], f.get('displayTitle') or f['placeLookup'], f.get('featureType') or '',
-                       f.get('verseCount') or len(refs), era, x, y, born, died, refs[0] if refs else ''])
+                       f.get('verseCount') or len(refs), era, x, y, born, died, refs[0] if refs else '', eas])
 place_rows.sort(key=lambda r: -r[4])
 PID_IDX = {r[0]: n for n, r in enumerate(place_rows)}
 for r in place_rows:
@@ -726,21 +727,20 @@ for t, a, y, ppl, ref, w in moments:
     era_ev[era_of(round(a))].append([t, round(a), ref, w])
 era_ev = {k: [[t, a, ref] for t, a, ref, w in sorted(v, key=lambda x: -x[3])[:8]] for k, v in era_ev.items()}
 
-era_rt = defaultdict(list)
-for eid, e in events.items():
-    st = e.get('startDate')
-    if st is None:
-        continue
-    y = int(re.match(r'-?\d+', st).group())
-    seq = [PID_IDX[pid] for pid in e.get('locations', []) if pid in PID_IDX]
-    seq = [p for i, p in enumerate(seq) if i == 0 or seq[i - 1] != p]
-    if len(seq) >= 2:
-        era_rt[era_of(y)].append([e.get('title') or '', seq])
-era_rt = {k: sorted(v, key=lambda r: -len(r[1]))[:6] for k, v in era_rt.items()}
+# curated era chapters (Biblia Chronos editorial periods -> our eras)
+SLUG_IDX = {r[0]: n for n, r in enumerate(place_rows)}
+chapters = {}
+for k, e in MAP_ERAS.items():
+    chapters[k] = {
+        'lede': e['lede'],
+        'key': [SLUG_IDX[sg] for sg in e['key'] if sg in SLUG_IDX],
+        'journeys': [[n, [SLUG_IDX[sg] for sg in pts if sg in SLUG_IDX]] for n, pts in e['journeys']],
+        'people': [idx[BY_SLUG[sg]] for sg in e['people'] if sg in BY_SLUG and BY_SLUG[sg] in idx],
+    }
 
-json.dump({'w': MAP_W, 'h': round(MAP_H), 'p': place_rows, 'ev': era_ev, 'rt': era_rt},
+json.dump({'w': MAP_W, 'h': round(MAP_H), 'p': place_rows, 'ev': era_ev, 'ch': chapters},
           open(os.path.join(OUT, 'places.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-print('places', len(place_rows), 'routes', sum(len(v) for v in era_rt.values()))
+print('places', len(place_rows), 'journeys', sum(len(c['journeys']) for c in chapters.values()))
 
 print('people', len(index_people), 'edges', len(edges), 'chunks', len(details), 'index KB', sz // 1024)
 print(sorted(stats.items(), key=str))

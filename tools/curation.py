@@ -426,3 +426,81 @@ PAUL_KIN = {
     'jason_742': 'Rom.16.21',
     'sopater_2770': 'Rom.16.21',
 }
+# Curated map chapters for the Maps view, adapted from Biblia Chronos
+# (data/overrides/periods.json, MIT) — their 13 story chapters mapped onto our
+# twelve eras. Key per era: 'lede', 'key' (featured place slugs), 'journeys'
+# ([name, [place slugs]]), 'people' (featured person slugs).
+MAP_ERAS = {
+    0: {
+        "lede": 'God makes the heavens and the earth and puts Adam and Eve in Eden. They sin and are sent out, and their children fill the earth with violence, until God resolves to judge it with a flood.',
+        "key": ['euphrates_421', 'tigris_1163'],
+        "journeys": [],
+        "people": ['adam_78', 'eve_1231', 'cain_533', 'abel_13', 'seth_2504', 'enoch_1192', 'methuselah_2042'],
+    },
+    1: {
+        "lede": "God saves Noah's family in the ark and makes a covenant never to flood the earth again. Their descendants spread into nations, and at Babel God scatters them across the earth.",
+        "key": ['ararat_86', 'shinar_1084', 'babel_150', 'erech_407', 'accad_14', 'nineveh_899', 'ur_1189'],
+        "journeys": [],
+        "people": ['noah_2210', 'shem_2613', 'ham_1359', 'japheth_726', 'nimrod_2206', 'eber_1030', 'terah_2841'],
+    },
+    2: {
+        "lede": 'God calls Abraham out of Ur with a promise: a land, a people, and a blessing for every nation. Abraham, Isaac, and Jacob live in Canaan as wanderers, holding on to the promise.',
+        "key": ['ur_1189', 'haran_527', 'shechem_1069', 'bethel_202', 'ai_36', 'hebron_551', 'beersheba_170', 'gerar_459', 'moriah_821', 'peniel_930'],
+        "journeys": [["Abraham's journey from Ur", ['ur_1189', 'haran_527', 'shechem_1069', 'bethel_202', 'hebron_551']]],
+        "people": ['abraham_58', 'sarah_2473', 'isaac_616', 'rebekah_2401', 'israel_682', 'esau_1216', 'joseph_1710'],
+    },
+    3: {
+        "lede": 'Joseph rises to rule in Egypt and brings his family to Goshen. They grow into a nation there, until a new Pharaoh makes them slaves. God brings Israel out of Egypt through the sea, gives the law at Sinai, and leads them for forty years through the wilderness to the edge of the promised land.',
+        "key": ['goshen_490', 'rameses_980', 'pithom_953', 'on_908', 'hebron_551', 'machpelah_748', 'beersheba_170', 'succoth_1114', 'marah_765', 'elim_369', 'rephidim_996', 'mount_sinai_855', 'kadesh-barnea_663', 'mount_nebo_849'],
+        "journeys": [["Jacob's family goes down to Egypt", ['hebron_551', 'beersheba_170', 'goshen_490']], ['The Exodus, by the traditional southern route', ['rameses_980', 'succoth_1114', 'marah_765', 'elim_369', 'rephidim_996', 'mount_sinai_855', 'kadesh-barnea_663', 'mount_nebo_849']]],
+        "people": ['joseph_1710', 'israel_682', 'judah_1751', 'pharaoh_2329', 'moses_2108', 'job_1639', 'aaron_1', 'miriam_2087', 'joshua_1727', 'caleb_537', 'pharaoh_2331'],
+    },
+    4: {
+        "lede": 'Joshua leads Israel across the Jordan and into Canaan. Then, for generations, the tribes drift from God and are rescued by judges like Deborah, Gideon, and Samson.',
+        "key": ['jericho_634', 'ai_36', 'gibeon_470', 'shechem_1069', 'shiloh_1081', 'hazor_545', 'megiddo_777', 'mount_tabor_857', 'dan_323', 'gaza_446'],
+        "journeys": [["Joshua's first campaign", ['mount_nebo_849', 'jericho_634', 'ai_36', 'gibeon_470']]],
+        "people": ['joshua_1727', 'rahab_2388', 'deborah_997', 'gideon_1314', 'samson_2468', 'ruth_2450', 'hannah_1400'],
+    },
+    5: {
+        "lede": 'Saul, David, and Solomon reign over all twelve tribes. Jerusalem becomes the capital, and the temple rises on Mount Moriah.',
+        "key": ['jerusalem_636', 'hebron_551', 'bethlehem_218', 'gibeah_466', 'ramah_972', 'gath_442', 'adullam_31', 'ziklag_1259', 'mahanaim_756', 'gibeon_470', 'mount_gilboa_837', 'shiloh_1081', 'tyre_1184'],
+        "journeys": [["David's path to the throne", ['bethlehem_218', 'gibeah_466', 'adullam_31', 'gath_442', 'ziklag_1259', 'hebron_551', 'jerusalem_636']]],
+        "people": ['david_994', 'solomon_2762', 'saul_2478', 'samuel_2469', 'jonathan_1692', 'bathsheba_416', 'nathan_2153'],
+    },
+    6: {
+        "lede": 'After Solomon the kingdom splits: Israel in the north, ruled from Samaria, and Judah in the south, around Jerusalem. Prophets call both back to God until Assyria carries Israel away.',
+        "key": ['samaria_1022', 'jerusalem_636', 'shechem_1069', 'tirzah_1170', 'bethel_202', 'dan_323', 'jezreel_643', 'mount_carmel_831', 'damascus_322', 'nineveh_899', 'lachish_711'],
+        "journeys": [["Elijah's flight to Horeb", ['mount_carmel_831', 'jezreel_643', 'beersheba_170', 'horeb_576']]],
+        "people": ['elijah_1131', 'elisha_1153', 'ahab_113', 'jezebel_1605', 'jeroboam_872', 'isaiah_617', 'hezekiah_1512'],
+    },
+    7: {
+        "lede": 'Babylon destroys Jerusalem and its temple and carries Judah into exile. Far from home, Daniel and Ezekiel keep faith and look for the day God will bring them back.',
+        "key": ['jerusalem_636', 'babylon_151', 'riblah_1001', 'chebar_283', 'lachish_711', 'nineveh_899', 'assyria_111'],
+        "journeys": [['Into exile', ['jerusalem_636', 'riblah_1001', 'babylon_151']]],
+        "people": ['josiah_1730', 'jeremiah_853', 'nebuchadnezzar_2167', 'daniel_975', 'ezekiel_1237', 'zedekiah_1950'],
+    },
+    8: {
+        "lede": 'Cyrus of Persia lets the exiles go home. They rebuild the temple, Ezra teaches them the law again, and under Nehemiah the walls of Jerusalem rise.',
+        "key": ['jerusalem_636', 'babylon_151', 'susa_1118', 'ecbatana_353', 'persia_938', 'samaria_1022'],
+        "journeys": [],
+        "people": ['cyrus_968', 'zerubbabel_3054', 'ezra_1245', 'nehemiah_2172', 'esther_1343', 'haggai_1349'],
+    },
+    9: {
+        "lede": 'Four centuries pass without a prophet. Persians, Greeks, and the Maccabees rule Judea in turn, until Rome takes hold.',
+        "key": ['jerusalem_636', 'alexandria_46', 'antioch_68', 'samaria_1022', 'rome_1013'],
+        "journeys": [],
+        "people": [],
+    },
+    10: {
+        "lede": 'Jesus is born in Bethlehem and grows up in Nazareth. He teaches and heals across Galilee, then goes up to Jerusalem to die and rise again.',
+        "key": ['jerusalem_636', 'bethlehem_218', 'nazareth_878', 'capernaum_274', 'cana_271', 'bethsaida_231', 'sea_of_galilee_1032', 'caesarea_philippi_267', 'jericho_634', 'bethany_186', 'sychar_1119'],
+        "journeys": [['From Bethlehem to Jerusalem', ['bethlehem_218', 'nazareth_878', 'capernaum_274', 'jericho_634', 'bethany_186', 'jerusalem_636']]],
+        "people": ['jesus_905', 'mary_1938', 'john_1676', 'peter_2745', 'john_1677', 'mary_1943', 'judas_1760'],
+    },
+    11: {
+        "lede": 'The Spirit comes at Pentecost, and the good news spreads from Jerusalem through Judea and Samaria and across the Roman world, to Rome itself.',
+        "key": ['jerusalem_636', 'antioch_68', 'damascus_322', 'tarsus_1140', 'caesarea_266', 'ephesus_400', 'corinth_306', 'philippi_942', 'athens_118', 'thessalonica_1158', 'rome_1013', 'cyprus_316'],
+        "journeys": [["Paul's first journey", ['antioch_68', 'seleucia_1045', 'salamis_1016', 'paphos_919', 'perga_936', 'antioch_69', 'iconium_590', 'lystra_742', 'derbe_330']]],
+        "people": ['peter_2745', 'paul_2479', 'stephen_2802', 'barnabas_1722', 'james_719', 'timotheus_2863', 'lydia_1837'],
+    },
+}
