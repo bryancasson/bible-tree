@@ -313,6 +313,11 @@ svg { display: block; }
 }
 .gc-emblem svg { width: 58%; height: 58%; fill: none; stroke: var(--gold-3); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .dark .gc-emblem svg { stroke: #3d3548; }
+.gc-tribe { position: absolute; right: .5em; top: .55em; width: 2.4em; height: 2.4em; z-index: 2; display: grid; place-items: center; }
+.gc-tribe i { width: 1.6em; height: 1.6em; transform: rotate(45deg); border-radius: .3em; display: grid; place-items: center;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 72%, #fff), var(--tc) 58%, color-mix(in srgb, var(--tc) 80%, #000));
+  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .28), 0 0 0 .35em rgba(255, 253, 248, .9); }
+.gc-tribe b { transform: rotate(-45deg); font: 700 .8em var(--serif); color: #fffdf4; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
 .gc-place {
   position: absolute; right: .5em; bottom: .5em; z-index: 2; max-width: 70%; padding: .25em .6em; border-radius: 999px;
   font-size: .66em; font-weight: 600; letter-spacing: .03em; background: rgba(255, 253, 248, .88); color: var(--ink-2);

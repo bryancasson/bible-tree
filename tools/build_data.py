@@ -419,8 +419,12 @@ def z_of(y):
 
 TRIBES = ['Reuben', 'Simeon', 'Levi', 'Judah', 'Issachar', 'Zebulun', 'Joseph', 'Benjamin', 'Dan', 'Naphtali', 'Gad', 'Asher']
 tribe_angle = {}
+person_tribe = {}
 for g in groups:
     n = g.get('groupName', '')
+    if n.startswith('Tribe of '):
+        for m in g.get('members', []):
+            person_tribe.setdefault(m, set()).add(n[9:])
     for i, t in enumerate(TRIBES):
         if n == 'Tribe of ' + t:
             for m in g.get('members', []):
@@ -597,6 +601,7 @@ index = {
     'eras': eras_out,
     'books': {k: BOOK_NAME[k] for k in BOOK_NAME},
     'jm': met_year,
+    'tr': {str(idx[r]): ' & '.join(sorted(ts)) for r, ts in person_tribe.items() if r in idx},
     'p': index_people,
     'e': edges,
 }

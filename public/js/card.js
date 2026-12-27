@@ -1,6 +1,9 @@
 import { DB, detail, esc, approxYear, refLink, refLabel, nivUrl, bioHtml, pathToJesus, displayName, prefetchAround } from './data.js';
 import { cardArt, emblem } from './art.js';
 
+const TRIBE_COL = { Judah: '#b08d2a', Levi: '#4a8f86', Benjamin: '#7b5f8e', Joseph: '#5f8f5f', Reuben: '#a8553c', Simeon: '#5b7fa6', Issachar: '#b07a3a', Zebulun: '#4789a0', Dan: '#55608f', Naphtali: '#7a9464', Gad: '#8f4f63', Asher: '#8f8a3f' };
+const tribeBadge = t => { const n = t.split(' & ')[0]; return `<span class="gc-tribe" title="Tribe of ${esc(t)}"><i style="--tc:${TRIBE_COL[n] || '#8a7a55'}"><b>${esc(n[0])}</b></i></span>`; };
+
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ACCENT = { crown: '#b8892a', scroll: '#7b6aa8', lamp: '#b56f3c', fish: '#4f86b8', sword: '#a8574a', seal: '#5d8b7a', staff: '#8d7148', branch: '#7d8f5a', divine: '#c8a13a', angel: '#b7a36a', idol: '#5b5266', adversary: '#3a3346' };
 const SPARK = { 1: ['#fff6d6', '#f3d77e', '#ffffff'], 2: ['#fff6d6', '#f3d77e', '#ffffff'], '-1': ['#2a2433', '#4a4058', '#1b1720'], 0: ['#c9ced8', '#e8e2d4', '#a9b1bf'] };
@@ -31,7 +34,7 @@ export function cardHtml(p, d = {}) {
           <div class="gc-title"><h3>${esc(p.name)}</h3><p>${esc(p.sub || era.name)}</p></div>
           <div class="gc-gem" title="${esc(g.h)}"><svg viewBox="0 0 24 24">${g.i}</svg>${g.t ? `<small>${g.t}</small>` : ''}</div>
         </header>
-        <div class="gc-art">${cardArt(p)}<span class="gc-emblem">${emblem(p.cat)}</span>${d.p ? `<span class="gc-place">${esc(d.p)}</span>` : ''}</div>
+        <div class="gc-art">${cardArt(p)}<span class="gc-emblem">${emblem(p.cat)}</span>${p.tribe ? tribeBadge(p.tribe) : ''}${d.p ? `<span class="gc-place">${esc(d.p)}</span>` : ''}</div>
         <div class="gc-ribbon">${esc(p.role)}</div>
         <div class="gc-stats">
           <div><small>Era</small><b>${esc(shortEra(era.name))}</b></div>
@@ -225,7 +228,8 @@ function panels(p, d) {
   const era = DB.eras[p.era];
   const facts = [
     ['When', approxYear(p, d)], ['Era', era.name], d.bp && ['Born', d.bp], d.dp && ['Died', d.dp],
-    !d.bp && d.p && ['Place', d.p], ['Named in', `${p.mentions.toLocaleString()} verse${p.mentions === 1 ? '' : 's'}`],
+    !d.bp && d.p && ['Place', d.p],
+    p.tribe ? ['Tribe', p.tribe] : ['Named in', `${p.mentions.toLocaleString()} verse${p.mentions === 1 ? '' : 's'}`],
   ].filter(Boolean);
   out.push(`<section class="panel wide hero-panel">
     <div class="kicker">${esc(era.name)}${p.sub ? ' · ' + esc(p.sub) : ''}</div>
