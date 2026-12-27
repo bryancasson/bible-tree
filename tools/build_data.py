@@ -572,6 +572,18 @@ for slug in JESUS_LINKS:
     if slug in BY_SLUG:
         edges.append([idx[BY_SLUG[slug]], idx[JESUS], 2])
 
+# earliest year each person appears in the gospel story -> the order Jesus met them
+GOSPELS = ('Matt', 'Mark', 'Luke', 'John')
+met_year = {}
+for rid, f in people.items():
+    ys = []
+    for vid in f.get('verses', []):
+        v = verses.get(vid)
+        if v and 'yearNum' in v and v['osisRef'].split('.')[0] in GOSPELS:
+            ys.append(v['yearNum'])
+    if ys:
+        met_year[idx[rid]] = int(round(statistics.median(sorted(ys)[:max(1, len(ys) // 5)])))
+
 eras_out = []
 for i, e in enumerate(ERAS):
     eras_out.append({'id': e[0], 'name': e[1], 'start': e[2], 'end': e[3], 'scene': e[4], 'accent': e[5],
@@ -584,6 +596,7 @@ index = {
     'fields': ['slug', 'name', 'sub', 'female', 'year', 'align', 'gold', 'role', 'cat', 'era', 'x', 'y', 'z', 'mentions', 'tier', 'scene', 'gen'],
     'eras': eras_out,
     'books': {k: BOOK_NAME[k] for k in BOOK_NAME},
+    'jm': met_year,
     'p': index_people,
     'e': edges,
 }

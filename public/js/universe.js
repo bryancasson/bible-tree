@@ -700,10 +700,18 @@ export class Universe {
       for (const [i, g] of fam) if (!place.has(i)) { maxU += lw(i) + GAP; setU(i, maxU, rowZ(g)); }
       this._fctx.tree = T;
     } else if (this.famView === 'conn' && this.conn) {
-      const list = [...this.conn.keys()].sort((a, b) => P[b].z - P[a].z), COLS = 3, SP = rowSP(list, 0);
+      // order people in the sequence Jesus met them in the gospel story
+      const divine = new Set(['god_1324', 'holy_spirit_7400', 'gabriel_1261'].map(sg => DB.bySlug.get(sg)).filter(Boolean).map(q => q.i));
+      const order = (a, b) => (divine.has(a) ? -1 : 0) - (divine.has(b) ? -1 : 0)
+        || (P[a].meet - P[b].meet) || P[b].mentions - P[a].mentions;
+      const list = [...this.conn.keys()].sort(order);
+      const labelU = Math.max(...list.map(i => P[i].name.length * 7.4 + 30), 110) / PPU;
+      // spread the row across the width beside the card, first-met at screen left
+      const usable = Math.max(160, (this.flat ? innerWidth - 24 : innerWidth - 470) / PPU);
+      const COLS = clamp(Math.floor(usable / (labelU + 4)), 2, 7), SP = usable / COLS, CROW = 78 / PPU;
       if (p === DB.jesus) list.forEach((i, j) => {
         const r = Math.floor(j / COLS), c = j % COLS, n = Math.min(COLS, list.length - r * COLS);
-        place.set(i, [X0 + (c - (n - 1) / 2) * SP, p.z - (r + 1) * ROW]);
+        place.set(i, [X0 + ((n - 1) / 2 - c) * SP, p.z - (r + 1) * CROW]);
       });
       else list.forEach((i, j) => place.set(i, [X0 + (j - (list.length - 1) / 2) * SP, p.z + ROW]));
     }
