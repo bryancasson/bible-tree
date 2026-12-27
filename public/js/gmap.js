@@ -1,6 +1,6 @@
 // Map view: every named place in scripture on a stylised basemap (Natural Earth
 // geography via Biblia Chronos, MIT). Dots size by mentions, colour by kind.
-import { DB, esc, displayName, refLink } from './data.js';
+import { DB, esc, fmtYear, displayName, refLink } from './data.js';
 
 const F_LB = '600 13px "Cormorant Garamond", Georgia, serif';
 const F_LB2 = '600 11px "Cormorant Garamond", Georgia, serif';
@@ -14,6 +14,7 @@ export class Gmap {
     this.canvas = host.querySelector('canvas');
     this.ctx = this.canvas.getContext('2d');
     this.pop = host.querySelector('.ch-pop');
+    this.panel = host.querySelector('.gm-panel');
     this.eraBar = host.querySelector('.gm-eras');
     this.active = false; this.data = null;
     this.focus = null; this.place = null; this.era = -1;
@@ -43,7 +44,7 @@ export class Gmap {
         rect: el.tagName === 'rect' ? [0, 0, +el.getAttribute('width'), +el.getAttribute('height')] : null,
       }));
       for (const l of layers) if (l.d) l.p2d = new Path2D(l.d);
-      this.data = { places, personPlaces, layers, w: raw.w, h: raw.h };
+      this.data = { places, personPlaces, layers, w: raw.w, h: raw.h, ev: raw.ev || {}, rt: raw.rt || {} };
       return this.data;
     });
     return this.loading;
@@ -62,12 +63,49 @@ export class Gmap {
     if (p) this.setFocus(p, true); else this.draw();
   }
   hide() { this.active = false; this.host.hidden = true; this.closePop(); }
+  boxFit(x0, y0, x1, y1) {
+    const pad = Math.max((x1 - x0), (y1 - y0)) * 0.12 + 30;
+    x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+    return {
+      s: Math.min(this.W / (x1 - x0), (this.H - this.top - 60) / (y1 - y0)),
+      x0, y0, x1, y1,
+    };
+  }
+  applyBox(b) {
+    this.s = b.s;
+    this.ox = (this.W - (b.x1 - b.x0) * this.s) / 2 - b.x0 * this.s;
+    this.oy = this.top + (this.H - this.top - 60 - (b.y1 - b.y0) * this.s) / 2 - b.y0 * this.s;
+    this.clampView();
+  }
+  coreBox() {   // the biblical heartland: well-attested places only
+    if (!this.data) return { s: this.s, x0: 0, y0: 0, x1: 1, y1: 1 };
+    const ps = this.data.places.filter(p => p.vc >= 3);
+    return this.boxFit(Math.min(...ps.map(p => p.x)), Math.min(...ps.map(p => p.y)),
+                       Math.max(...ps.map(p => p.x)), Math.max(...ps.map(p => p.y)));
+  }
+  eraBox(k) {
+    const ps = this.data.places.filter(p => p.era === k);
+    if (!ps.length) return this.coreBox();
+    return this.boxFit(Math.min(...ps.map(p => p.x)), Math.min(...ps.map(p => p.y)),
+                       Math.max(...ps.map(p => p.x)), Math.max(...ps.map(p => p.y)));
+  }
   fit() {
-    const top = this.top || 74;
-    this.s = Math.min((this.W - 30) / this.data.w, (this.H - top - 60) / this.data.h);
-    this.ox = (this.W - this.data.w * this.s) / 2;
-    this.oy = top + (this.H - top - 50 - this.data.h * this.s) / 2;
+    this.applyBox(this.coreBox());
     this.draw();
+  }
+  flyTo(b, ms = 650) {
+    const t0 = performance.now(), s0 = this.s, ox0 = this.ox, oy0 = this.oy;
+    const s1 = b.s, ox1 = (this.W - (b.x1 - b.x0) * s1) / 2 - b.x0 * s1, oy1 = this.top + (this.H - this.top - 60 - (b.y1 - b.y0) * s1) / 2 - b.y0 * s1;
+    if (this._fly) cancelAnimationFrame(this._fly);
+    const land = () => { this.s = s1; this.ox = ox1; this.oy = oy1; this.render(); };
+    const step = t => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      this.s = s0 + (s1 - s0) * e; this.ox = ox0 + (ox1 - ox0) * e; this.oy = oy0 + (oy1 - oy0) * e;
+      this.render();
+      if (k < 1) this._fly = requestAnimationFrame(step);
+    };
+    this._fly = requestAnimationFrame(step);
+    clearTimeout(this._flyT); this._flyT = setTimeout(land, ms + 60);
   }
   resize() {
     const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
@@ -138,8 +176,23 @@ export class Gmap {
       }
     }
 
-    // places
+    // era journey trails
     const eraOn = this.era >= 0;
+    if (eraOn) {
+      const accent = (DB.eras[this.era] || {}).accent || '#a4553a';
+      c.strokeStyle = accent; c.globalAlpha = 0.7; c.lineWidth = 1.6; c.setLineDash([5, 4]);
+      for (const [t, pts] of this.data.rt[this.era] || []) {
+        const xy = pts.map(n => [this.X(d.places[n].x), this.Y(d.places[n].y)])
+          .filter(([x, y]) => x > -60 && x < W + 60 && y > -60 && y < H + 60);
+        if (xy.length < 2) continue;
+        c.beginPath(); c.moveTo(xy[0][0], xy[0][1]);
+        for (let i = 1; i < xy.length; i++) c.lineTo(xy[i][0], xy[i][1]);
+        c.stroke();
+      }
+      c.setLineDash([]); c.globalAlpha = 1;
+    }
+
+    // places
     const labelV = 60 * Math.pow(0.85 / s, 1.35);         // fewer labels zoomed out
     const placed = [];
     this.hits = [];
@@ -150,10 +203,16 @@ export class Gmap {
       const x = this.X(p.x), y = this.Y(p.y);
       const dimEra = eraOn && p.era !== this.era;
       const dimFo = this.focus && focusSet.size && !focusSet.has(p.n);
-      const alpha = dimEra ? 0.1 : dimFo ? 0.28 : 1;
-      const r = clamp((1.5 + Math.sqrt(p.vc) * 0.17) * Math.sqrt(s), 1.4, 11);
+      const alpha = dimEra ? 0.12 : dimFo ? 0.28 : 1;
       const isPlace = this.place === p, isFocus = focusSet.has(p.n);
+      const glow = eraOn && p.era === this.era;
+      const r = clamp((1.5 + Math.sqrt(p.vc) * 0.17) * Math.sqrt(s) * (glow ? 1.25 : 1), 1.4, 12);
       c.globalAlpha = alpha;
+      if (glow) {
+        c.beginPath(); c.arc(x, y, r + 3.5, 0, 7);
+        c.strokeStyle = (DB.eras[this.era] || {}).accent || '#c39a2e'; c.globalAlpha = 0.55; c.lineWidth = 1.6; c.stroke();
+        c.globalAlpha = alpha;
+      }
       c.beginPath(); c.arc(x, y, r, 0, 7);
       c.fillStyle = isPlace ? '#8e2f1c' : TC[p.type] || '#67707e';
       c.fill();
@@ -163,7 +222,7 @@ export class Gmap {
       }
       this.hits.push({ p, x, y, r: Math.max(r + 5, 9) });
       // label
-      if (alpha === 1 && (isFocus || isPlace || p.vc >= labelV)) {
+      if (alpha === 1 && (isFocus || isPlace || p.vc >= (glow ? labelV * 0.45 : labelV))) {
         const f = p.vc >= 200 || isFocus || isPlace ? F_LB : F_LB2;
         c.font = f;
         const lw = c.measureText(p.name).width;
@@ -204,7 +263,32 @@ export class Gmap {
     this.draw();
     this.showPop(pl);
   }
-  clear() { this.place = null; this.focus = null; this.era = -1; this.closePop(); this.draw(); this.syncEraBar(); }
+  clear() { this.place = null; this.focus = null; this.era = -1; this.closePop(); this.hidePanel(); this.flyTo(this.coreBox()); this.syncEraBar(); }
+
+  selectEra(k) {
+    if (!this.data) return;
+    this.era = k; this.place = null; this.focus = null; this.closePop();
+    if (k < 0) { this.hidePanel(); this.flyTo(this.coreBox()); }
+    else { this.showPanel(k); this.flyTo(this.eraBox(k)); }
+    this.syncEraBar(); this.draw();
+  }
+  hidePanel() { if (this.panel) this.panel.hidden = true; }
+  showPanel(k) {
+    const e = DB.eras[k]; if (!e || !this.panel) return;
+    const moms = (this.data.ev[k] || []).slice(0, 6).sort((a, b) => a[1] - b[1]);
+    const ppl = DB.people.filter(p => p.era === k && p.tier >= 2 && p.name !== 'God')
+      .sort((a, b) => b.tier - a.tier || b.mentions - a.mentions).slice(0, 8);
+    const nPl = this.data.places.filter(p => p.era === k).length;
+    this.panel.innerHTML = `
+      <button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <span class="ch-kick">Era · ${e.start < 0 && e.end < 0 ? `${-e.start}–${-e.end} BC` : e.start < 0 ? `${-e.start} BC – AD ${Math.max(1, e.end)}` : `AD ${Math.max(1, e.start)}–${e.end}`}</span>
+      <h3>${esc(e.name)}</h3>
+      <p class="ch-when">${nPl} places · ${DB.people.filter(p => p.era === k).length} people</p>
+      ${moms.length ? `<div class="gm-sec"><span>Key moments</span>${moms.map(([t, y, ref]) => `<div class="gm-mom"><b>${esc(fmtYear(y))}</b> ${ref ? refLink(ref, t) : esc(t)}</div>`).join('')}</div>` : ''}
+      ${ppl.length ? `<div class="gm-sec"><span>Who's here</span><div class="ch-row">${ppl.map(q => `<button data-p="${q.i}">${esc(displayName(q))}</button>`).join('')}</div></div>` : ''}
+      <p class="gm-note">Places of this era glow${(this.data.rt[k] || []).length ? ' · dashed lines follow its journeys' : ''}</p>`;
+    this.panel.hidden = false;
+  }
   closePop() { this.pop.hidden = true; }
   showPop(pl) {
     const born = pl.born.map(i => DB.people[i]).filter(Boolean);
@@ -287,9 +371,12 @@ export class Gmap {
     this.eraBar.addEventListener('click', e => {
       const b = e.target.closest('[data-era]'); if (!b) return;
       const k = +b.dataset.era;
-      this.era = this.era === k ? -1 : k;
-      this.eraBar.querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.era === this.era));
-      this.draw();
+      this.selectEra(this.era === k ? -1 : k);
+    });
+    this.panel.addEventListener('click', e => {
+      if (e.target.closest('.x')) { this.selectEra(-1); return; }
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.p) return this.hooks.onOpen(DB.people[+b.dataset.p]);
     });
     this.pop.addEventListener('click', e => {
       if (e.target.closest('.x')) return this.closePop();
