@@ -490,6 +490,11 @@ for _ in range(6):
                             pos[r][0] += (x - ox) * push
                             pos[r][1] += (y_ - oy) * push
 
+# God and the Holy Spirit precede the timeline itself — no one is before God.
+# The golden line therefore literally begins at God, ahead of creation's band.
+for sl, p3 in {'god_1324': (0, 7, 118), 'holy_spirit_7400': (21, -7, 82)}.items():
+    pos[BY_SLUG[sl]] = list(p3)
+
 # ---------------------------------------------------------------- emit
 os.makedirs(os.path.join(OUT, 'd'), exist_ok=True)
 for fn in os.listdir(os.path.join(OUT, 'd')):

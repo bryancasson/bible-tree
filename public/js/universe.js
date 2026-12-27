@@ -94,7 +94,7 @@ export class Universe {
     this.camFlat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 6000);
     this.acam = this.camera;
     this.clock = new THREE.Clock();
-    this.zMin = Math.min(...DB.eras.map(e => e.z1)) - 20; this.zMax = 30;
+    this.zMin = Math.min(...DB.eras.map(e => e.z1)) - 20; this.zMax = 160;
     const start = DB.people.find(p => p.slug === 'god_1324');
     this.rig = { tx: 0, ty: 0, tz: 10, dist: 150, yaw: 0.42, pitch: 0.22, h: H_DEF };
     this.goal = { ...this.rig };
