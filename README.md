@@ -34,4 +34,4 @@ firebase deploy --only hosting:<site>
 
 ## Data
 
-People, family links and verse indexes come from [Theographic Bible Metadata](https://github.com/robertrouse/theographic-bible-metadata) (CC BY-SA 4.0), rebuilt by `tools/build_data.py` into `public/data/`. Short biographies are scripture-cited extracts from Easton's Bible Dictionary (public domain). Quotations are KJV (public domain); reference links open the NIV on Bible Gateway.
+People, family links and verse indexes come from [Theographic Bible Metadata](https://github.com/robertrouse/theographic-bible-metadata) (CC BY-SA 4.0), rebuilt by `tools/build_data.py` into `public/data/`. Short biographies are scripture-cited extracts from Easton's Bible Dictionary (public domain). Quotations are KJV (public domain); reference links open the NIV on Bible Gateway. The Timeline view's design takes inspiration from [Biblia Chronos](https://github.com/jamers99/biblia-chronos) (MIT).
