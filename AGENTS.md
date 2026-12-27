@@ -7,9 +7,11 @@ Immersive 3D "family tree" of every person named in the Bible. Static SPA (vanil
   - `js/app.js` controller (timeline, cycling/filters, search, browse, hash routes `#/f/<slug>` focus, `#/p/<slug>` open card)
   - `js/universe.js` three.js scene (node shader: light rays / dark haze / gold ring; gold lines; golden thread tube; DOM plates sized by tier)
   - `js/chrono.js` lifespan timeline (canvas 2D): bars from `data/chrono.json`, lane packing per zoom, key moments above the axis, popovers; toggled by `#btn-time`, routes `#/t` and `#/t/<slug>`
+  - `js/gmap.js` maps view (canvas 2D): places from `data/places.json` over `assets/basemap.svg` (vector Path2D), pan/zoom/pinch, era pills, born/died person links; toggled by `#btn-map`, routes `#/m` and `#/m/<place-slug>`
   - `js/card.js` game cards + exploding detail sheet; `js/art.js` procedural SVG scenes/figures/emblems; `js/data.js` data + NIV links
   - `vendor/` three.js + Line2 add-ons (imports rewritten to `./`; `three` resolved via import map in index.html)
   - `data/chrono.json` lifespans `s:[i,start,end,kind]` (0 recorded, 1 estimated, 2 genealogy-only), reigns `r`, key moments `m` — written by build_data.py
+  - `data/places.json` map `p:[slug,name,type,verseCount,era,x,y,born[],died[],ref]` — Mercator-projected (extent lng -12..80, lat 4..50, w=1600); `assets/basemap.svg` baked once by tools/build_basemap.py from tools/geo/*.json (Natural Earth via Biblia Chronos)
   - `data/index.json` compact index (all people) + `data/d/NNN.json` detail chunks (100 people each, loaded on demand)
 - `tools/build_data.py` builds `public/data/` from Theographic Bible Metadata (cached in `$BT_RAW`, default `/tmp/bt`, auto-downloads)
 - `tools/curation.py` scripture-cited believer/villain/mixed verdicts, Jesus connections, roles, year pins

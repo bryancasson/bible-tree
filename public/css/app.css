@@ -698,4 +698,23 @@ body.chrono-on footer.timeline, body.chrono-on #peek, body.chrono-on #btn-journe
 .ch-act .ch-tree { color: var(--ink-2); }
 .ch-act button:hover { text-decoration: underline; }
 body.flat .ch-zoom { display: none; }
-body.flat.chrono-on .topbar { background: linear-gradient(#fbf7ee, rgba(251, 247, 238, 0)); }
+body.flat.chrono-on .topbar, body.flat.maps-on .topbar { background: linear-gradient(#fbf7ee, rgba(251, 247, 238, 0)); }
+
+/* ---------------------------------------------------------------- maps view */
+.gmap { position: fixed; inset: 0; z-index: 10; background: #faf6ec; }
+.gmap canvas { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+body.maps-on #universe, body.maps-on #plates, body.maps-on .legend, body.maps-on .cycler,
+body.maps-on footer.timeline, body.maps-on #peek, body.maps-on #btn-journey { display: none !important; }
+#btn-map svg { stroke-width: 1.7; fill: none; }
+.gm-eras {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  display: flex; gap: 5px; max-width: calc(100vw - 24px); overflow-x: auto; padding: 4px;
+  scrollbar-width: none;
+}
+.gm-eras button {
+  flex: none; padding: 5px 12px; border-radius: 999px; background: var(--glass);
+  border: 1px solid var(--line); box-shadow: var(--shadow-sm);
+  font: 600 11px var(--ui); letter-spacing: .04em; color: var(--ink-2); white-space: nowrap;
+}
+.gm-eras button:hover { border-color: var(--gold-2); }
+.gm-eras button.on { background: var(--gold-2); border-color: var(--gold-2); color: #fff; }

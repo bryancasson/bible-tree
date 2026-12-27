@@ -622,6 +622,36 @@ for c, d in details.items():
         json.dump(d, fh, ensure_ascii=False, separators=(',', ':'))
 
 
+# ---------------------------------------------------------------- places map
+MAP_W = 1600
+_MR = MAP_W / math.radians(92)                      # Mercator extent: lng -12..80
+_MT = _MR * math.log(math.tan(math.pi / 4 + math.radians(50) / 2))
+def mproject(lat, lng):
+    return (round(_MR * math.radians(lng + 12), 1),
+            round(_MT - _MR * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2)), 1))
+MAP_H = _MT - _MR * math.log(math.tan(math.pi / 4 + math.radians(4) / 2))
+
+place_rows = []
+for pid, f in places.items():
+    try:
+        lat, lng = float(f.get('latitude') or ''), float(f.get('longitude') or '')
+    except ValueError:
+        continue
+    if not (-12 <= lng <= 80 and 4 <= lat <= 50):
+        continue
+    x, y = mproject(lat, lng)
+    vys = sorted(verses[v]['yearNum'] for v in f.get('verses', []) if v in verses and 'yearNum' in verses[v])
+    era = era_of(vys[len(vys) // 2]) if vys else 10
+    born = sorted((idx[r] for r in f.get('peopleBorn', []) if r in idx), key=lambda i: -scores[order[i]])[:12]
+    died = sorted((idx[r] for r in f.get('peopleDied', []) if r in idx), key=lambda i: -scores[order[i]])[:12]
+    refs = sorted((verses[v]['osisRef'] for v in f.get('verses', []) if v in verses), key=osis_key)
+    place_rows.append([f['placeLookup'], f.get('displayTitle') or f['placeLookup'], f.get('featureType') or '',
+                       f.get('verseCount') or len(refs), era, x, y, born, died, refs[0] if refs else ''])
+place_rows.sort(key=lambda r: -r[3])
+json.dump({'w': MAP_W, 'h': round(MAP_H), 'p': place_rows},
+          open(os.path.join(OUT, 'places.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+print('places', len(place_rows))
+
 # ---------------------------------------------------------------- lifespan timeline + key moments
 def dur_years(d):
     """Theographic durations: '930Y', '2.5Y', '7D', '3M', '1Y6M', '2W'."""

@@ -1,10 +1,11 @@
 import { DB, loadIndex, matches, esc, fmtYear, displayName, prefetchAround } from './data.js';
 import { showPeek, showPeekMini, openSheet, closeSheet } from './card.js';
 import { Chrono } from './chrono.js';
+import { Gmap } from './gmap.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const state = { current: null, filter: 'key', journey: null, open: false, uni: null, view: 'tree', chrono: null };
+const state = { current: null, filter: 'key', journey: null, open: false, uni: null, view: 'tree', chrono: null, gmap: null };
 const DIM_FILTERS = new Set(['gold', 'light', 'dark', 'crown', 'scroll', 'fish', 'female']);
 // phones (and small windows) get the flat top-down tree instead of the 3D universe
 const FLAT_MQ = matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)');
@@ -35,6 +36,7 @@ async function boot() {
       flat: FLAT,
     });
     window._uni = state.uni;
+    window._state = state;
   } catch (e) {
     console.error(e);
     document.body.classList.add('no-webgl');
@@ -59,6 +61,12 @@ function select(p, { open = false, fly = true, push = true, locate = false } = {
     state.current = p;
     state.chrono.setFocus(p, true);
     if (push) history.replaceState(null, '', `#/t/${p.slug}`);
+    return;
+  }
+  if (state.view === 'map' && !open) {
+    state.current = p;
+    state.gmap.setFocus(p, true);
+    if (push) history.replaceState(null, '', '#/m');
     return;
   }
   state.current = p;
@@ -116,6 +124,7 @@ function closeCard() {
   closeSheet($('#modal'));
   const p = state.current;
   if (state.view === 'time') { if (location.hash.startsWith('#/p/')) history.replaceState(null, '', p ? `#/t/${p.slug}` : '#/t'); return; }
+  if (state.view === 'map') { if (location.hash.startsWith('#/p/')) history.replaceState(null, '', '#/m'); return; }
   if (location.hash.startsWith('#/p/')) history.replaceState(null, '', p ? `#/f/${p.slug}` : '#/');
   if (p) peek(p);
 }
@@ -151,28 +160,50 @@ function setView(v, p) {
   if (v === state.view) return;
   state.view = v;
   document.body.classList.toggle('chrono-on', v === 'time');
+  document.body.classList.toggle('maps-on', v === 'map');
   $('#btn-time').setAttribute('aria-pressed', String(v === 'time'));
+  $('#btn-map').setAttribute('aria-pressed', String(v === 'map'));
+  if (v === 'tree') {
+    state.chrono && state.chrono.hide();
+    state.gmap && state.gmap.hide();
+    state.uni && state.uni.sleep(false);
+    if (state.current && !state.open) select(state.current);
+    else history.replaceState(null, '', '#/');
+    return;
+  }
+  stopJourney();
+  $('#peek').hidden = true;
+  state.uni && state.uni.sleep(true);
   if (v === 'time') {
-    stopJourney();
+    state.gmap && state.gmap.hide();
     if (!state.chrono) state.chrono = new Chrono($('#chrono'), {
       onOpen: q => { state.current = q; openCard(q); },
       onTree: q => { setView('tree'); select(q); },
     });
-    $('#peek').hidden = true;
-    state.uni && state.uni.sleep(true);
     state.chrono.show(p || state.current);
     history.replaceState(null, '', (p || state.current) ? `#/t/${(p || state.current).slug}` : '#/t');
   } else {
     state.chrono && state.chrono.hide();
-    state.uni && state.uni.sleep(false);
-    if (state.current && !state.open) select(state.current);
-    else history.replaceState(null, '', '#/');
+    if (!state.gmap) state.gmap = new Gmap($('#gmap'), {
+      onOpen: q => { state.current = q; openCard(q); },
+      onTree: q => { setView('tree'); select(q); },
+    });
+    state.gmap.show(p || state.current);
+    history.replaceState(null, '', '#/m');
   }
 }
 function routeFromHash() {
   const t = location.hash.match(/^#\/t(?:\/(.+))?$/);
   if (t) { if (state.open) closeCard(); const p = t[1] && DB.bySlug.get(decodeURIComponent(t[1])); if (state.view !== 'time') setView('time', p); else if (p) select(p, { push: false }); return true; }
-  if (state.view === 'time') setView('tree');
+  const m2 = location.hash.match(/^#\/m(?:\/(.+))?$/);
+  if (m2) {
+    if (state.open) closeCard();
+    if (state.view !== 'map') setView('map', state.current);
+    const pl = m2[1] && state.gmap && state.gmap.data && state.gmap.data.places.find(x => x.slug === decodeURIComponent(m2[1]));
+    if (pl) state.gmap.setPlace(pl, true);
+    return true;
+  }
+  if (state.view !== 'tree') setView('tree');
   const m = location.hash.match(/^#\/([pf])\/(.+)$/);
   const p = m && DB.bySlug.get(decodeURIComponent(m[2]));
   if (!p) { if (state.open) closeCard(); return false; }
@@ -305,6 +336,7 @@ function bindUI() {
   $('#btn-journey').addEventListener('click', () => state.journey ? stopJourney() : startJourney());
   $('#btn-list').addEventListener('click', openDrawer);
   $('#btn-time').addEventListener('click', () => setView(state.view === 'time' ? 'tree' : 'time'));
+  $('#btn-map').addEventListener('click', () => setView(state.view === 'map' ? 'tree' : 'map'));
   $('#btn-about').addEventListener('click', () => { $('#about').hidden = false; });
   $('#about').addEventListener('click', e => { if (e.target.id === 'about' || e.target.closest('[data-close]')) $('#about').hidden = true; });
   $('.legend-toggle').addEventListener('click', e => { const l = $('.legend'); l.classList.toggle('collapsed'); e.currentTarget.setAttribute('aria-expanded', String(!l.classList.contains('collapsed'))); });
@@ -346,7 +378,7 @@ function bindUI() {
   q.addEventListener('blur', () => setTimeout(() => { ul.hidden = true; }, 160));
   q.addEventListener('focus', () => { if (q.value.trim()) renderResults(results); });
   ul.addEventListener('mousedown', e => { const li = e.target.closest('[data-i]'); if (li) pick(DB.people[+li.dataset.i]); });
-  function pick(p) { stopJourney(); ul.hidden = true; q.value = ''; q.blur(); if (state.uni && state.view !== 'time') state.uni.setTimeZ(p.z); select(p, { locate: true }); }
+  function pick(p) { stopJourney(); ul.hidden = true; q.value = ''; q.blur(); if (state.uni && state.view === 'tree') state.uni.setTimeZ(p.z); select(p, { locate: true }); }
 
   addEventListener('keydown', e => {
     if (e.target.matches('input, textarea')) return;
@@ -356,6 +388,7 @@ function bindUI() {
       else if (state.open) closeCard();
       else if (!d.hidden) d.hidden = true;
       else if (state.view === 'time') state.chrono.clear();
+      else if (state.view === 'map') state.gmap.clear();
       else clearFocus();
       return;
     }
