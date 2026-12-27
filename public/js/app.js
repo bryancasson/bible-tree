@@ -75,13 +75,21 @@ function select(p, { open = false, fly = true, push = true } = {}) {
 function clearFocus() {
   const u = state.uni, p = state.current;
   state.current = null;
+  let refocused = false;
   if (u) {
     const hadTree = !FLAT && u.famViews && u.famViews.length;
     u.setFocus(null);
-    if (hadTree && p) { u.setFocus(p); u.flyTo(p); }
+    if (hadTree && p) { u.setFocus(p); u.flyTo(p); refocused = true; }
   }
   $('#peek').hidden = true;
   history.replaceState(null, '', '#/');
+  if (!refocused) {
+    if (state.filter !== 'all') setFilter('all');
+    const now = $('#now');
+    now.querySelector('.now-era').textContent = 'In the beginning';
+    now.querySelector('.now-name').textContent = 'Choose anyone to begin';
+    now.classList.remove('swap'); void now.offsetWidth; now.classList.add('swap');
+  }
 }
 function openCard(p, from, push = true) {
   state.open = true;
