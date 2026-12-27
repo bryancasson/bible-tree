@@ -1,10 +1,11 @@
 // Data layer: compact index + lazily loaded detail chunks.
 
 export const DB = { people: [], bySlug: new Map(), eras: [], books: {}, edges: [], chunk: 100 };
+export const DATAV = '?v=3';
 const chunks = new Map();
 
 export async function loadIndex(onProgress) {
-  const res = await fetch('data/index.json');
+  const res = await fetch('data/index.json'+DATAV);
   const total = +res.headers.get('content-length') || 0;
   let raw;
   if (res.body && total && onProgress) {
@@ -59,7 +60,7 @@ export function detail(p) {
 export function loadChunk(c) {
   if (!chunks.has(c)) {
     const id = String(c).padStart(3, '0');
-    chunks.set(c, fetch(`data/d/${id}.json`).then(r => { if (!r.ok) throw new Error('chunk ' + id); return r.json(); }).catch(e => { chunks.delete(c); throw e; }));
+    chunks.set(c, fetch(`data/d/${id}.json`+DATAV).then(r => { if (!r.ok) throw new Error('chunk ' + id); return r.json(); }).catch(e => { chunks.delete(c); throw e; }));
   }
   return chunks.get(c);
 }

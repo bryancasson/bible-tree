@@ -179,6 +179,7 @@ function setView(v, p) {
     if (!state.chrono) state.chrono = new Chrono($('#chrono'), {
       onOpen: q => { state.current = q; openCard(q); },
       onTree: q => { setView('tree'); select(q); },
+      onYear: y => updateTimeline(zForYear(y)),
     });
     state.chrono.show(p || state.current);
     history.replaceState(null, '', (p || state.current) ? `#/t/${(p || state.current).slug}` : '#/t');
@@ -187,6 +188,7 @@ function setView(v, p) {
     if (!state.gmap) state.gmap = new Gmap($('#gmap'), {
       onOpen: q => { state.current = q; openCard(q); },
       onTree: q => { setView('tree'); select(q); },
+      onEra: k => markEra(k),
     });
     state.gmap.show(p || state.current);
     history.replaceState(null, '', '#/m');
@@ -283,10 +285,50 @@ function updateTimeline(z) {
   $$('#tl-eras button').forEach((b, i) => b.classList.toggle('on', i === era));
   $('#tl-track').setAttribute('aria-valuetext', `${$('#tl-year').textContent}, ${e.name}`);
 }
+function eraForZ(z) {
+  let era = DB.eras.findIndex(e => z <= e.z0 + 20 && z >= e.z1 - 20);
+  if (era < 0) era = DB.eras.reduce((b, e, i) => Math.abs(e.z0 - z) < Math.abs(DB.eras[b].z0 - z) ? i : b, 0);
+  return era;
+}
+function yearForZ(z) {
+  const e = DB.eras[eraForZ(z)];
+  const t = Math.min(1, Math.max(0, (e.z0 - z) / (e.z0 - e.z1)));
+  return Math.round(Math.max(e.start, -4004) + t * (e.end - Math.max(e.start, -4004)));
+}
+function zForYear(y) {
+  const era = DB.eras.findIndex(e => y >= e.start && y <= e.end);
+  const k = era < 0 ? DB.eras.reduce((b, e, i) => Math.min(Math.abs(y - e.start), Math.abs(y - e.end)) < Math.min(Math.abs(y - DB.eras[b].start), Math.abs(y - DB.eras[b].end)) ? i : b, 0) : era;
+  const e = DB.eras[k];
+  const t = Math.min(1, Math.max(0, (y - Math.max(e.start, -4004)) / (e.end - Math.max(e.start, -4004))));
+  return e.z0 - t * (e.z0 - e.z1);
+}
+function markEra(k) {   // move the shared slider's head/labels to an era (or "all")
+  if (k == null || k < 0) {
+    $$('#tl-eras button').forEach(b => b.classList.remove('on'));
+    $('#tl-head').style[FLAT ? 'top' : 'left'] = '0%';
+    $('#tl-year').textContent = 'All';
+    $('#tl-era').textContent = 'places';
+    return;
+  }
+  updateTimeline((DB.eras[k].z0 + DB.eras[k].z1) / 2);
+}
 function scrubTo(e, instant) {
   const r = $('#tl-track').getBoundingClientRect();
   const f = Math.min(1, Math.max(0, FLAT ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width));
-  state.uni && state.uni.setTimeZ(top - f * span, instant);
+  const z = top - f * span;
+  if (state.view === 'map') {
+    updateTimeline(z);
+    const k = eraForZ(z);
+    if (state.gmap && state.gmap.era !== k) state.gmap.selectEra(k);
+  } else if (state.view === 'time') {
+    updateTimeline(z);
+    state.chrono && state.chrono.jumpToYear(yearForZ(z));
+  } else state.uni && state.uni.setTimeZ(z, instant);
+}
+function gotoEra(k) {
+  if (state.view === 'map') state.gmap && state.gmap.selectEra(k);
+  else if (state.view === 'time') state.chrono && state.chrono.jumpToYear((DB.eras[k].start + DB.eras[k].end) / 2);
+  else state.uni && state.uni.setTimeZ(DB.eras[k].z0 - 30);
 }
 
 // ---------------------------------------------------------------- search
@@ -356,9 +398,21 @@ function bindUI() {
   track.addEventListener('pointerup', e => {
     scrubbing = false;
     const eb = e.target.closest('[data-era]');
-    if (eb && !FLAT) state.uni && state.uni.setTimeZ(DB.eras[+eb.dataset.era].z0 - 30);
+    if (eb && !FLAT) gotoEra(+eb.dataset.era);
   });
   track.addEventListener('keydown', e => {
+    if (state.view === 'map') {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const k = (state.gmap ? state.gmap.era : -1) + (e.key === 'ArrowRight' ? 1 : -1);
+        state.gmap && state.gmap.selectEra(Math.min(DB.eras.length - 1, Math.max(-1, k)));
+        e.preventDefault();
+      }
+      return;
+    }
+    if (state.view === 'time') {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { state.chrono && state.chrono.nudge(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault(); }
+      return;
+    }
     if (!state.uni) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { state.uni.moveTime(60); e.preventDefault(); }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { state.uni.moveTime(-60); e.preventDefault(); }

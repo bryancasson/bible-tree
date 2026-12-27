@@ -1,7 +1,7 @@
 // Map view: every named place in scripture on a stylised basemap (Natural Earth
 // geography via Biblia Chronos, MIT). Eras are editorial chapters — curated key
 // places, named journeys and lede text — modelled on Biblia Chronos's StoryMap.
-import { DB, esc, fmtYear, displayName, refLink } from './data.js';
+import { DB, DATAV, esc, fmtYear, displayName, refLink } from './data.js';
 
 const F_LB = '600 15px "Cormorant Garamond", Georgia, serif';   // key-place labels
 const F_LB2 = '12px Inter, system-ui, sans-serif';               // era-place labels
@@ -20,7 +20,6 @@ export class Gmap {
     this.ctx = this.canvas.getContext('2d');
     this.pop = host.querySelector('.ch-pop');
     this.panel = host.querySelector('.gm-panel');
-    this.eraBar = host.querySelector('.gm-eras');
     this.tip = document.createElement('div');
     this.tip.className = 'gm-tip'; this.tip.hidden = true;
     host.appendChild(this.tip);
@@ -33,8 +32,8 @@ export class Gmap {
   async load() {
     if (this.data) return this.data;
     this.loading = this.loading || Promise.all([
-      fetch('data/places.json').then(r => r.json()),
-      fetch('assets/basemap.svg').then(r => r.text()),
+      fetch('data/places.json'+DATAV).then(r => r.json()),
+      fetch('assets/basemap.svg'+DATAV).then(r => r.text()),
       document.fonts ? document.fonts.load(F_LB, 'Jerusalem').catch(() => {}) : null,
     ]).then(([raw, svg]) => {
       const places = raw.p.map(([slug, name, type, vc, era, x, y, born, died, ref, eas]) =>
@@ -71,7 +70,7 @@ export class Gmap {
     await this.load();
     this.renderPanel();
     if (!this._framed) { this._framed = true; this.fit(); } else this.draw();
-    this.syncEraBar();
+    if (this.hooks.onEra) this.hooks.onEra(this.era);
     const ms = location.hash.match(/^#\/m\/(.+)$/);
     const pl = ms && this.data.places.find(x => x.slug === decodeURIComponent(ms[1]));
     if (pl) return this.setPlace(pl, true);
@@ -269,8 +268,8 @@ export class Gmap {
       const tier = tierOf(p);
       const isPlace = this.place === p, isFocus = focusSet.has(p.n);
       const dimFo = this.focus && focusSet.size && !focusSet.has(p.n);
-      const alpha = dimFo && tier === 2 ? 0.1 : dimFo ? 0.3 : tier === 2 ? (eraOn ? 0.35 : 1) : 1;
-      const r = tier === 0 ? RAD[0] : !eraOn ? clamp((1.5 + Math.sqrt(p.vc) * 0.17) * Math.sqrt(s), 1.4, 11) : RAD[tier];
+      const alpha = dimFo && tier === 2 ? 0.1 : dimFo ? 0.3 : tier === 2 ? (eraOn ? 0.26 : 1) : 1;
+      const r = tier === 0 ? RAD[0] : !eraOn ? clamp((1.5 + Math.sqrt(p.vc) * 0.17) * Math.sqrt(s), 1.4, 11) : (tier === 2 ? 1.4 : RAD[tier]);
       c.globalAlpha = alpha;
       if (tier === 0) {
         c.beginPath(); c.arc(x, y, r + 4.5, 0, 7);
@@ -286,7 +285,7 @@ export class Gmap {
       }
       this.hits.push({ p, x, y, r: Math.max(r + 5, 9), tier });
       // labels: busiest first, skip collisions and the panel/sheet area
-      const wantLb = eraOn ? tier < 2 : p.vc >= 60 * Math.pow(0.85 / s, 1.35) || isFocus || isPlace;
+      const wantLb = eraOn ? (tier === 0 || (tier === 1 && labeled < 16)) : p.vc >= 60 * Math.pow(0.85 / s, 1.35) || isFocus || isPlace;
       if (wantLb && labeled < MAX_LB) {
         c.font = (eraOn && tier === 0) || isFocus || isPlace ? F_LB : F_LB2;
         const lw = c.measureText(p.name).width;
@@ -316,7 +315,6 @@ export class Gmap {
     grad(bx, by + bh, bx, by + bh - FD, bx, by + bh - FD, bw, FD);
     grad(bx, by, bx + FD, by, bx, by, FD, bh);
     grad(bx + bw, by, bx + bw - FD, by, bx + bw - FD, by, FD, bh);
-    this.eraBar && this.eraBar.classList.toggle('on', eraOn);
   }
 
   // ------------------------------------------------------------ focus + pop
@@ -343,16 +341,17 @@ export class Gmap {
     this.draw();
     this.showPop(pl);
   }
-  clear() { this.place = null; this.focus = null; this.era = -1; this.closePop(); this.flyTo(this.coreBox()); this.renderPanel(); this.syncEraBar(); }
+  clear() { this.place = null; this.focus = null; this.era = -1; this.closePop(); this.flyTo(this.coreBox()); this.renderPanel(); if (this.hooks.onEra) this.hooks.onEra(-1); }
 
   selectEra(k) {
     if (!this.data) return;
     this.era = k; this._eraAt = performance.now();
     this.place = null; this.focus = null; this.closePop();
     this.renderPanel();
+    if (this.hooks.onEra) this.hooks.onEra(k);
     this.flyTo(k < 0 ? this.coreBox() : this.eraBox(k));
     if (k >= 0) this._startMarch(); else this._stopMarch();
-    this.syncEraBar(); this.draw();
+    this.draw();
   }
   _startMarch() {
     this._stopMarch();
@@ -371,7 +370,7 @@ export class Gmap {
         <span class="ch-kick">The story's stage</span>
         <h3>Every named place</h3>
         <p class="gm-lede">From Eden's rivers to the Rome of Paul — ${this.data ? this.data.places.length.toLocaleString() : '…'} places scripture names, drawn where they sit on the earth. Dots size by how often a place appears; colour tells its kind.</p>
-        <p class="gm-note">Choose an era below to walk its chapter — key places glow, and journeys trace the road.</p>
+        <p class="gm-note">Scrub the eras along the bottom to walk each chapter — key places glow, and journeys trace the road.</p>
         <div class="gm-turn"><span></span><button data-go="0">Begin · ${esc(DB.eras[0].name)} →</button></div>`;
       return;
     }
@@ -417,16 +416,6 @@ export class Gmap {
     const ph = this.pop.offsetHeight || 220;
     this.pop.style.left = clamp(x + 16, 8, Math.max(8, innerWidth - this.pop.offsetWidth - 8)) + 'px';
     this.pop.style.top = clamp(y - 40, this.top + 4, Math.max(this.top + 4, innerHeight - ph - 50)) + 'px';
-  }
-
-  syncEraBar() {
-    if (!this.eraBar) return;
-    const yrs = DB.eras.map(e => Math.max(8, e.end - e.start));
-    const sum = yrs.reduce((a, b) => a + b, 0);
-    this.eraBar.innerHTML =
-      `<button data-era="-1" class="gm-all ${this.era < 0 ? 'on' : ''}">All</button>` +
-      DB.eras.map((e, k) =>
-        `<button data-era="${k}" class="${k === this.era ? 'on' : ''}" style="flex-grow:${(yrs[k] / sum * 60).toFixed(1)}">${esc(e.name)}</button>`).join('');
   }
 
   // ------------------------------------------------------------ input
@@ -483,11 +472,6 @@ export class Gmap {
     this.host.querySelector('.ch-zoom').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       this.zoomAt(this.W / 2, (this.H + this.top) / 2, b.dataset.z === 'in' ? 1.5 : 1 / 1.5);
-    });
-    this.eraBar.addEventListener('click', e => {
-      const b = e.target.closest('[data-era]'); if (!b) return;
-      const k = +b.dataset.era;
-      this.selectEra(k === this.era ? -1 : k);
     });
     this.panel.addEventListener('click', e => {
       if (e.target.closest('.x')) { this.selectEra(-1); return; }

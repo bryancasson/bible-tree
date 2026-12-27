@@ -666,7 +666,7 @@ body.flat .conn-toggle button { flex: 1; max-width: 160px; }
 .chrono { position: fixed; inset: 0; z-index: 10; background: linear-gradient(180deg, #fbf7ee 0%, #f5f0e5 100%); }
 .chrono canvas { position: absolute; inset: 0; cursor: grab; touch-action: none; }
 body.chrono-on #universe, body.chrono-on #plates, body.chrono-on .legend, body.chrono-on .cycler,
-body.chrono-on footer.timeline, body.chrono-on #peek, body.chrono-on #btn-journey { display: none !important; }
+body.chrono-on #peek, body.chrono-on #btn-journey { display: none !important; }
 #btn-time svg { stroke-width: 1.9; }
 .ch-zoom { position: absolute; right: 16px; bottom: 58px; display: flex; gap: 6px; }
 .ch-zoom button { width: 34px; height: 34px; border-radius: 50%; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--shadow-sm); font: 500 18px/1 var(--ui); color: var(--ink-2); }
@@ -704,22 +704,8 @@ body.flat.chrono-on .topbar, body.flat.maps-on .topbar { background: linear-grad
 .gmap { position: fixed; inset: 0; z-index: 10; background: #faf6ec; }
 .gmap canvas { position: absolute; inset: 0; cursor: grab; touch-action: none; }
 body.maps-on #universe, body.maps-on #plates, body.maps-on .legend, body.maps-on .cycler,
-body.maps-on footer.timeline, body.maps-on #peek, body.maps-on #btn-journey { display: none !important; }
+body.maps-on #peek, body.maps-on #btn-journey { display: none !important; }
 #btn-map svg { stroke-width: 1.7; fill: none; }
-.gm-eras {
-  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4;
-  display: flex; gap: 4px; width: min(860px, calc(100vw - 24px)); overflow-x: auto; padding: 4px;
-  scrollbar-width: none;
-}
-.gm-eras button {
-  flex: 1 0 auto; padding: 5px 10px; border-radius: 999px; background: var(--glass);
-  border: 1px solid var(--line); box-shadow: var(--shadow-sm);
-  font: 600 10.5px var(--ui); letter-spacing: .03em; color: var(--ink-2); white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis;
-}
-.gm-eras button.gm-all { flex: 0 0 auto; }
-.gm-eras button:hover { border-color: var(--gold-2); }
-.gm-eras button.on { background: var(--gold-2); border-color: var(--gold-2); color: #fff; }
 
 /* Chapter column — a paper wash that fades into the map, Biblia Chronos style */
 .gm-panel {
@@ -727,6 +713,7 @@ body.maps-on footer.timeline, body.maps-on #peek, body.maps-on #btn-journey { di
   width: min(390px, 44vw); padding: 92px 46px 78px 22px;
   background: linear-gradient(90deg, #faf6ec 0%, rgba(250, 246, 236, .97) 62%, rgba(250, 246, 236, 0) 100%);
   overflow-y: auto; scrollbar-width: none;
+  display: flex; flex-direction: column;
 }
 .gm-panel h3 { margin: 4px 0 2px; font: 700 30px/1.05 var(--display); }
 .gm-panel .x { position: absolute; top: 88px; right: 42px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
@@ -754,7 +741,8 @@ body.maps-on footer.timeline, body.maps-on #peek, body.maps-on #btn-journey { di
 .gm-lg { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
 .gm-lg-dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2.5px rgba(0, 0, 0, .06); }
 .gm-lg-dash { width: 18px; border-top: 2px dashed #b3893a; }
-.gm-turn { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.gm-turn { display: flex; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+.gm-panel[hidden] { display: none; }
 .gm-turn button { font: 600 12px var(--ui); color: var(--gold-3); text-align: left; }
 .gm-turn button:hover { text-decoration: underline; }
 .gm-tip {
@@ -769,7 +757,6 @@ body.maps-on footer.timeline, body.maps-on #peek, body.maps-on #btn-journey { di
     padding: 18px 18px 64px; border-radius: 18px 18px 0 0;
     background: linear-gradient(180deg, rgba(250, 246, 236, 0) 0%, #faf6ec 26px, #faf6ec 100%);
   }
-  .gm-eras { bottom: 4px; width: calc(100vw - 12px); }
   .gm-panel .x { top: 14px; right: 14px; }
   .gm-panel h3 { font-size: 24px; }
 }

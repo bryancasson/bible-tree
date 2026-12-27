@@ -1,5 +1,5 @@
 // Lifespan timeline: every person as a bar across the years they lived, with key moments above the axis.
-import { DB, detail, esc, fmtYear, displayName, refLink } from './data.js';
+import { DB, DATAV, detail, esc, fmtYear, displayName, refLink } from './data.js';
 
 const Y_MIN = -4150, Y_MAX = 140;
 const ROWH = 26, LANE_EV = 20, MINI = 46;
@@ -28,7 +28,7 @@ export class Chrono {
   async load() {
     if (this.data) return this.data;
     const fonts = document.fonts ? Promise.all([document.fonts.load(F_KEY, 'Abraham'), document.fonts.load(F_MID, 'Abraham'), document.fonts.load(F_LOW, 'Abraham')]).catch(() => {}) : null;
-    this.loading = this.loading || Promise.all([fetch('data/chrono.json').then(r => r.json()), fonts]).then(([raw]) => {
+    this.loading = this.loading || Promise.all([fetch('data/chrono.json'+DATAV).then(r => r.json()), fonts]).then(([raw]) => {
       const P = DB.people, by = new Map();
       const items = raw.s.map(([i, a, b, k]) => { const it = { p: P[i], a, b: Math.max(b, a + 1), k, reigns: [], ev: [] }; by.set(i, it); return it; });
       for (const [i, a, b] of raw.r) if (by.has(i)) by.get(i).reigns.push([a, b]);
@@ -154,6 +154,7 @@ export class Chrono {
   }
   render() {
     const c = this.ctx, W = this.W, H = this.H, d = this.data;
+    if (this.hooks.onYear) this.hooks.onYear(this.Yr(W / 2));
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.clearRect(0, 0, W, H);
     const rel = this.relSet();
@@ -342,6 +343,14 @@ export class Chrono {
     this.draw();
   }
   clear() { this.focus = null; this.focusEv = null; this.closePop(); this.draw(); }
+  jumpToYear(y) {
+    this.focus = null; this.focusEv = null; this.closePop();
+    this.ppy = Math.max(this.ppy, this.W / 900);   // zoom in enough to read names
+    this.clampView();
+    this.y0 = y - this.W / 2 / this.ppy; this.clampView();
+    this.pack(); this.draw();
+  }
+  nudge(dir) { this.y0 += dir * (this.W / this.ppy) * 0.25; this.clampView(); this.draw(); }
   closePop() { this.pop.hidden = true; this.pop.innerHTML = ''; }
   placePop(x, y) {
     const pop = this.pop; pop.hidden = false;
