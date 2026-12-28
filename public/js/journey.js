@@ -8,6 +8,13 @@ const F_LB2 = '12px Inter, system-ui, sans-serif';
 const INK = '#4d4433';
 const GOLD = '#b3893a';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Deep-zoom detail: real street tiles (Carto Positron / OpenStreetMap) fade in
+// past the parchment basemap's useful range. Same Web Mercator as the build:
+// x = R*rad(lon-WEST), y = TOP - R*merc(lat); tile space is EPSG:3857 XYZ.
+const R_W = 1600 / (92 * Math.PI / 180);                    // world px / radian
+const TOP_W = R_W * Math.log(Math.tan(Math.PI / 4 + 50 * Math.PI / 360));
+const RAD = Math.PI / 180, MAX_S = 520;
+const TILE_URL = (z, i, j) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${j}/${i}`;
 
 export class Journeys {
   constructor(host, hooks) {
@@ -20,6 +27,7 @@ export class Journeys {
     this.tip.className = 'gm-tip'; this.tip.hidden = true;
     host.appendChild(this.tip);
     this.active = false; this.data = null;
+    this.tiles = new Map();
     this.j = -1; this.stop = -1; this.playing = false;
     this.s = 1; this.ox = 0; this.oy = 0;
     this.bind();
@@ -106,15 +114,29 @@ export class Journeys {
     if (!this.data) return { s: this.s, x0: 0, y0: 0, x1: 1, y1: 1 };
     return this.boxFit(...this.data.core);
   }
-  stopBox(p) {   // city-level frame: ~30 world-px (~45 km) across the stage
-    const [l, t, r, b] = this.stage();
-    const w = Math.min((r - l), (b - t)) / 30;
-    return { s: Math.min(w, 12), x0: p.x - 15, y0: p.y - 15, x1: p.x + 15, y1: p.y + 15 };
+  jspan(jn) {
+    return Math.max(Math.max(...jn.stops.map(q => q.x)) - Math.min(...jn.stops.map(q => q.x)),
+                    Math.max(...jn.stops.map(q => q.y)) - Math.min(...jn.stops.map(q => q.y)));
+  }
+  stopBox(p) {   // city-level frame normally; street-level for intra-city journeys
+    const [l, t, r, b] = this.stage(), mn = Math.min(r - l, b - t);
+    const span = this.j >= 0 ? this.jspan(this.data.journeys[this.j]) : 99;
+    const s = span < 30 ? clamp(mn * 0.5 / Math.max(span * 0.4, 0.35), 12, MAX_S)
+                        : Math.min(mn / 30, 12);
+    const w = mn / s / 2;
+    return { s, x0: p.x - w, y0: p.y - w, x1: p.x + w, y1: p.y + w };
   }
   journeyBox(jn) {
     const pts = jn.stops;
-    return this.boxFit(Math.min(...pts.map(p => p.x)), Math.min(...pts.map(p => p.y)),
-      Math.max(...pts.map(p => p.x)), Math.max(...pts.map(p => p.y)));
+    const x0 = Math.min(...pts.map(p => p.x)), y0 = Math.min(...pts.map(p => p.y));
+    const x1 = Math.max(...pts.map(p => p.x)), y1 = Math.max(...pts.map(p => p.y));
+    if (this.jspan(jn) < 30) {   // fills ~60% of the stage at street zoom
+      const [l, t, r, b] = this.stage(), mn = Math.min(r - l, b - t);
+      const s = clamp(mn * 0.6 / Math.max(this.jspan(jn), 0.4), 12, MAX_S);
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = mn / s / 2;
+      return { s, x0: cx - w, y0: cy - w, x1: cx + w, y1: cy + w };
+    }
+    return this.boxFit(x0, y0, x1, y1);
   }
   fit() { this.applyBox(this.coreBox()); this.draw(); }
   flyTo(b, ms = 700) {
@@ -146,7 +168,7 @@ export class Journeys {
   Y(y) { return y * this.s + this.oy; }
   clampView() {
     const minS = Math.min(this.W / this.data.w, this.H / this.data.h) * 0.8;
-    this.s = clamp(this.s, minS, 14);
+    this.s = clamp(this.s, minS, MAX_S);
     const mw = this.data.w * this.s, mh = this.data.h * this.s;
     const pad = 80;
     this.ox = mw + pad >= this.W ? clamp(this.ox, this.W - mw - pad, pad) : (this.W - mw) / 2;
@@ -157,6 +179,43 @@ export class Journeys {
     this.s *= f; this.clampView();
     this.ox = x - wx * this.s; this.oy = y - wy * this.s;
     this.clampView(); this.draw();
+  }
+
+  tile(z, i, j) {
+    const k = z + '/' + i + '/' + j;
+    let t = this.tiles.get(k);
+    if (t === undefined) {
+      if (this.tiles.size > 400) this.tiles.clear();
+      t = new Image(); t.crossOrigin = 'anonymous';
+      t.onload = () => this.draw();
+      t.onerror = () => { this.tiles.set(k, null); };
+      t.src = TILE_URL(z, i, j);
+      this.tiles.set(k, t);
+    }
+    return t && t.complete && t.naturalWidth ? t : null;
+  }
+  drawTiles(c, W, H) {
+    const s = this.s, d = this.data;
+    const a = clamp((s - 10) / 6, 0, 1);
+    if (!a) return 0;
+    const z = clamp(Math.round(Math.log2(24.46 * s)), 6, 15), n = 2 ** z;
+    const wx0 = Math.max(0, (0 - this.ox) / s), wy0 = Math.max(0, (0 - this.oy) / s);
+    const wx1 = Math.min(d.w, (W - this.ox) / s), wy1 = Math.min(d.h, (H - this.oy) / s);
+    if (wx1 <= wx0 || wy1 <= wy0) return 0;
+    const i0 = Math.max(0, Math.floor((wx0 / (R_W * RAD) - 12 + 180) / 360 * n));
+    const i1 = Math.min(n - 1, Math.floor((wx1 / (R_W * RAD) - 12 + 180) / 360 * n));
+    const j0 = Math.max(0, Math.floor((Math.PI - (TOP_W - wy0) / R_W) / (2 * Math.PI) * n));
+    const j1 = Math.min(n - 1, Math.floor((Math.PI - (TOP_W - wy1) / R_W) / (2 * Math.PI) * n));
+    const ww = R_W * RAD * 360 / n, hw = R_W * 2 * Math.PI / n;
+    c.globalAlpha = a * 0.94;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const img = this.tile(z, i, j);
+      if (!img) continue;
+      const xw = R_W * RAD * (i / n * 360 - 180 + 12), yw = TOP_W - R_W * (Math.PI - j * 2 * Math.PI / n);
+      c.drawImage(img, xw * s + this.ox, yw * s + this.oy, ww * s, hw * s);
+    }
+    c.globalAlpha = 1;
+    return a;
   }
 
   // ------------------------------------------------------------ drawing
@@ -180,6 +239,13 @@ export class Journeys {
       if (l.stroke) { c.strokeStyle = l.stroke; c.lineWidth = Math.max(0.4, (l.sw || 1) / s); c.stroke(l.p2d); }
     }
     c.restore();
+
+    const tileA = this.drawTiles(c, W, H);
+    if (tileA > 0.3) {
+      c.fillStyle = 'rgba(77,68,51,.55)'; c.font = '10px Inter, system-ui, sans-serif';
+      c.textAlign = 'right'; c.fillText('Esri, Maxar, Earthstar Geographics, GIS User Community', W - 10, H - 8);
+      c.textAlign = 'left';
+    }
 
     // faint context dots: every named place
     c.fillStyle = INK; c.globalAlpha = 0.22;
@@ -218,13 +284,21 @@ export class Journeys {
       }
 
       // numbered stop markers (pass-by stops hollow), names collision-aware
+      const same = new Map();   // repeated sites -> ring offsets
+      jn.stops.forEach((p, k) => { const key = p.x + ',' + p.y; (same.get(key) || same.set(key, []).get(key)).push(k); });
       const [sl, , sr] = this.stage();
       const panelBox = this.W < 761 ? [0, this.stage()[3], W, H] : [0, 0, sl - 10, H];
       const placed = []; let labeled = 0;
       const nShown = Math.ceil(jn.stops.length * Math.max(prog, this.playing ? 1 : 0));
       jn.stops.forEach((p, k) => {
         if (k >= nShown) return;
-        const x = this.X(p.x), y = this.Y(p.y);
+        let x = this.X(p.x), y = this.Y(p.y);
+        const g = same.get(p.x + ',' + p.y);
+        if (g && g.length > 1) {
+          const gi = g.indexOf(k);
+          const an = gi * (Math.PI * 2 / g.length) - Math.PI / 2, rr = 10 + 5 * Math.floor(gi / 7);
+          x += Math.cos(an) * rr; y += Math.sin(an) * rr;
+        }
         if (x < -30 || x > W + 30 || y < -30 || y > H + 30) return;
         const sel = k === this.stop;
         const r = p.pb ? 5 : 8.5;
