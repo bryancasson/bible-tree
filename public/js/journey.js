@@ -33,6 +33,8 @@ export class Journeys {
     this.active = false; this.data = null;
     this.tiles = new Map();
     this.base = localStorage.getItem('jrn-base') || 'topo';
+    this.rate = +(localStorage.getItem('jrn-rate') || 1);
+    this._playK = 0;
     this.j = -1; this.stop = -1; this.playing = false;
     this.s = 1; this.ox = 0; this.oy = 0;
     this.bind();
@@ -391,24 +393,32 @@ export class Journeys {
   _stopMarch() { if (this._march) { cancelAnimationFrame(this._march); this._march = 0; } }
 
   // walk the route: fly stop-to-stop, highlight as it goes
-  _stopPlay() { this.playing = false; clearTimeout(this._playT); if (this.panel) { const b = this.panel.querySelector('[data-play]'); if (b) b.innerHTML = '▶ Walk the journey'; } }
+  _stopPlay() {
+    this.playing = false; this._playK = 0; clearTimeout(this._playT);
+    if (this.panel) { const b = this.panel.querySelector('[data-play]'); if (b) b.innerHTML = '▶ Walk the journey'; }
+  }
   play() {
-    if (this.playing) { this._stopPlay(); this.draw(); return; }
     const jn = this.journey(); if (!jn) return;
+    const b = this.panel.querySelector('[data-play]');
+    if (this.playing) {   // pause — camera stays on the current stop
+      this.playing = false; clearTimeout(this._playT);
+      if (b) b.innerHTML = '▶ Resume the walk';
+      return;
+    }
     this.playing = true;
-    const b = this.panel.querySelector('[data-play]'); if (b) b.innerHTML = '◼ Stop the walk';
-    let k = 0;
+    if (b) b.innerHTML = '❚❚ Pause the walk';
+    let k = this._playK || 0;
     const stepFn = () => {
       if (!this.playing || !jn) return;
       if (k >= jn.stops.length) { this._stopPlay(); this.stop = -1; this.draw(); this.renderPanel(); return; }
       this.stop = k;
       const p = jn.stops[k];
-      this.flyTo(this.stopBox(p), 900);
+      this.flyTo(this.stopBox(p), 900 / this.rate);
       const row = this.panel.querySelector(`[data-stop="${k}"]`);
       if (row) { this.panel.querySelectorAll('[data-stop].on').forEach(x => x.classList.remove('on')); row.classList.add('on'); row.scrollIntoView({ block: 'nearest' }); }
       this.draw();
-      k++;
-      this._playT = setTimeout(stepFn, 2000);
+      this._playK = ++k;
+      this._playT = setTimeout(stepFn, 2000 / this.rate);
     };
     stepFn();
   }
@@ -458,7 +468,10 @@ export class Journeys {
       ${jn.lede ? `<p class="gm-lede">${esc(jn.lede)}</p>` : ''}
       ${jn.ref ? `<p class="ch-when"><i>${esc(jn.ref)}</i></p>` : ''}
       ${who ? `<div class="gm-ppl"><button data-p="${who.i}"><b>${esc((displayName(who) || '?')[0])}</b>${esc(displayName(who))}</button></div>` : ''}
-      <button class="jr-play" data-play>▶ Walk the journey</button>
+      <div class="jr-ctl">
+        <button class="jr-play" data-play>${this.playing ? '❚❚ Pause the walk' : this._playK ? '▶ Resume the walk' : '▶ Walk the journey'}</button>
+        <div class="jr-speed" title="Walk speed"><span>Speed</span>${[0.5, 1, 2].map(r => `<button data-r="${r}"${this.rate === r ? ' class="on"' : ''}>${r === 0.5 ? '½' : r}×</button>`).join('')}</div>
+      </div>
       <div class="jr-stops">${jn.stops.map((p, k) => `
         <button class="jr-stop${k === this.stop ? ' on' : ''}" data-stop="${k}">
           <i>${p.pb ? '·' : k + 1}</i>
@@ -559,10 +572,17 @@ export class Journeys {
       if (b.dataset.go != null) return this.select(+b.dataset.go);
       if (b.dataset.p != null) return this.hooks.onOpen(DB.people[+b.dataset.p]);
       if (b.dataset.play != null) return this.play();
+      if (b.dataset.r != null) {
+        this.rate = +b.dataset.r; localStorage.setItem('jrn-rate', this.rate);
+        this.panel.querySelectorAll('[data-r].on').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        return;
+      }
       if (b.dataset.stop != null) {
         const jn = this.journey(); if (!jn) return;
         const k = +b.dataset.stop, p = jn.stops[k];
         this.stop = k;
+        if (this._playK && !this.playing) this._playK = k + 1;   // paused walk resumes from here
         this.panel.querySelectorAll('[data-stop].on').forEach(x => x.classList.remove('on'));
         b.classList.add('on');
         this.flyTo(this.stopBox(p), 700);
