@@ -51,7 +51,7 @@ export class Journeys {
       const xs = att.map(p => p[5]).sort((a, b) => a - b), ys = att.map(p => p[6]).sort((a, b) => a - b);
       const q = (a, f) => a[Math.floor(a.length * f)];
       const core = [q(xs, 0.02), q(ys, 0.02), q(xs, 0.98), q(ys, 0.98)];
-      this.data = { journeys, layers, w: raw.w, h: raw.h, core, places: places.p };
+      this.data = { journeys, layers, w: raw.w, h: raw.h, core, places: places.p, aliases: raw.a || {} };
       return this.data;
     });
     return this.loading;
@@ -67,7 +67,9 @@ export class Journeys {
     this.renderPanel();
     if (!this._framed) { this._framed = true; this.fit(); } else this.draw();
     const m = location.hash.match(/^#\/j\/(.+)$/);
-    const jn = m && this.data.journeys.find(x => x.id === decodeURIComponent(m[1]));
+    let want = m && decodeURIComponent(m[1]);
+    if (want && this.data.aliases[want]) want = this.data.aliases[want];   // old Spanish slug -> English
+    const jn = m && this.data.journeys.find(x => x.id === want);
     if (jn) this.select(jn.i, true);
   }
   hide() { this.active = false; this.host.hidden = true; this.closePop(); this.tip.hidden = true; this._stopMarch(); this._stopPlay(); }

@@ -1,7 +1,7 @@
 // Data layer: compact index + lazily loaded detail chunks.
 
 export const DB = { people: [], bySlug: new Map(), eras: [], books: {}, edges: [], chunk: 100, al: {} };
-export const DATAV = '?v=4';
+export const DATAV = '?v=5';
 const chunks = new Map();
 
 export async function loadIndex(onProgress) {

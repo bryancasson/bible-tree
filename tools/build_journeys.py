@@ -358,7 +358,7 @@ def main():
         cand.sort(key=lambda i: (abs((people[i][4] or 0) - ymid), -len(people[i][2] or '')))  # year closeness
         return cand[0]
 
-    missing, out = [], []
+    missing, out, aliases, seen_ids = [], [], {}, set()
     for jid, (title, lede) in JOURNEYS.items():
         v = viajes.get(jid)
         if not v:
@@ -422,13 +422,20 @@ def main():
         yb = int(fa.get('hasta')) if fa.get('hasta') is not None else ya
         pi = person_idx(v.get('persona'), (ya + yb) / 2)
         ref = ref_display(v.get('referencia') or '')
-        out.append([jid, title, lede or '', pi, ya, yb, ref, stops])
+        base = slugify(title)
+        if base.startswith('the-'): base = base[4:]
+        nid, n = base, 2
+        while nid in seen_ids:
+            nid = f'{base}-{n}'; n += 1
+        seen_ids.add(nid)
+        aliases[jid] = nid
+        out.append([nid, title, lede or '', pi, ya, yb, ref, stops])
 
     out.sort(key=lambda j: (j[4], j[0]))
     if missing:
         print('MISSING journey ids:', missing)
     with open(os.path.join(ROOT, 'public/data/journeys.json'), 'w') as f:
-        json.dump({'w': MAP_W, 'h': MAP_H, 'j': out}, f, separators=(',', ':'))
+        json.dump({'w': MAP_W, 'h': MAP_H, 'j': out, 'a': aliases}, f, separators=(',', ':'))
     print(f'wrote journeys.json: {len(out)} journeys, {sum(len(j[7]) for j in out)} stops')
     unm = [j[0] for j in out if j[3] < 0]
     print('no person match:', len(unm), unm[:10])
