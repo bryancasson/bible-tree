@@ -14,7 +14,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const R_W = 1600 / (92 * Math.PI / 180);                    // world px / radian
 const TOP_W = R_W * Math.log(Math.tan(Math.PI / 4 + 50 * Math.PI / 360));
 const RAD = Math.PI / 180, MAX_S = 1600;
-const TILE_URL = (z, i, j) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${j}/${i}`;
+const TILE_SRC = {
+  topo: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/'],
+  hybrid: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/',
+           'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/'],
+};
 
 export class Journeys {
   constructor(host, hooks) {
@@ -28,6 +32,7 @@ export class Journeys {
     host.appendChild(this.tip);
     this.active = false; this.data = null;
     this.tiles = new Map();
+    this.base = localStorage.getItem('jrn-base') || 'topo';
     this.j = -1; this.stop = -1; this.playing = false;
     this.s = 1; this.ox = 0; this.oy = 0;
     this.bind();
@@ -181,22 +186,22 @@ export class Journeys {
     this.clampView(); this.draw();
   }
 
-  tile(z, i, j) {
-    const k = z + '/' + i + '/' + j;
+  tile(src, z, i, j) {
+    const k = src + z + '/' + i + '/' + j;
     let t = this.tiles.get(k);
     if (t === undefined) {
-      if (this.tiles.size > 400) this.tiles.clear();
+      if (this.tiles.size > 500) this.tiles.clear();
       t = new Image(); t.crossOrigin = 'anonymous';
       t.onload = () => this.draw();
       t.onerror = () => { this.tiles.set(k, null); };
-      t.src = TILE_URL(z, i, j);
+      t.src = src + z + '/' + j + '/' + i;
       this.tiles.set(k, t);
     }
     return t && t.complete && t.naturalWidth ? t : null;
   }
   drawTiles(c, W, H) {
     const s = this.s, d = this.data;
-    const a = clamp((s - 10) / 6, 0, 1);
+    const a = clamp((s - (this.base === 'hybrid' ? 4 : 10)) / 6, 0, 1);
     if (!a) return 0;
     const z = clamp(Math.round(Math.log2(24.46 * s)), 6, 17), n = 2 ** z;
     const wx0 = Math.max(0, (0 - this.ox) / s), wy0 = Math.max(0, (0 - this.oy) / s);
@@ -207,12 +212,15 @@ export class Journeys {
     const j0 = Math.max(0, Math.floor((Math.PI - (TOP_W - wy0) / R_W) / (2 * Math.PI) * n));
     const j1 = Math.min(n - 1, Math.floor((Math.PI - (TOP_W - wy1) / R_W) / (2 * Math.PI) * n));
     const ww = R_W * RAD * 360 / n, hw = R_W * 2 * Math.PI / n;
-    c.globalAlpha = a * 0.94;
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-      const img = this.tile(z, i, j);
-      if (!img) continue;
-      const xw = R_W * RAD * (i / n * 360 - 180 + 12), yw = TOP_W - R_W * (Math.PI - j * 2 * Math.PI / n);
-      c.drawImage(img, xw * s + this.ox, yw * s + this.oy, ww * s, hw * s);
+    const alpha = a * (this.base === 'hybrid' ? 0.97 : 0.94);
+    c.globalAlpha = alpha;
+    for (const src of TILE_SRC[this.base]) {
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const img = this.tile(src, z, i, j);
+        if (!img) continue;
+        const xw = R_W * RAD * (i / n * 360 - 180 + 12), yw = TOP_W - R_W * (Math.PI - j * 2 * Math.PI / n);
+        c.drawImage(img, xw * s + this.ox, yw * s + this.oy, ww * s, hw * s);
+      }
     }
     c.globalAlpha = 1;
     return a;
@@ -241,6 +249,7 @@ export class Journeys {
     c.restore();
 
     const tileA = this.drawTiles(c, W, H);
+    this.host.classList.toggle('deep', tileA > 0.3);
     if (tileA > 0.3) {
       c.fillStyle = 'rgba(77,68,51,.55)'; c.font = '10px Inter, system-ui, sans-serif';
       c.textAlign = 'right'; c.fillText('Esri, Maxar, Earthstar Geographics, GIS User Community', W - 10, H - 8);
@@ -536,6 +545,12 @@ export class Journeys {
       e.preventDefault();
       this.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0016)));
     }, { passive: false });
+    this.host.querySelector('.jr-base').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      this.base = b.dataset.b; localStorage.setItem('jrn-base', this.base);
+      this.host.querySelectorAll('.jr-base button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+      this.draw();
+    });
     this.host.querySelector('.ch-zoom').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       this.zoomAt(this.W / 2, (this.H + this.top) / 2, b.dataset.z === 'in' ? 1.5 : 1 / 1.5);
