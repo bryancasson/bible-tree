@@ -603,8 +603,9 @@ body.flat .tools .pill { width: 40px; height: 40px; }
 
 body.flat .cycler { left: 0; right: 0; bottom: auto; top: calc(58px + env(safe-area-inset-top)); transform: none; width: auto; }
 body.flat .cycle-row { display: none; }
-body.flat .filters { padding: 0 12px; }
-body.flat .filters button { height: 30px; }
+body.flat .filters { padding: 0 12px 2px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; justify-self: stretch; scrollbar-width: none; }
+body.flat .filters::-webkit-scrollbar { display: none; }
+body.flat .filters button { height: 30px; flex: none; }
 body.flat .filters button:not([aria-selected="true"]) { background: rgba(255, 253, 248, .88); }
 @media (max-width: 640px) { body.flat .cycler { top: calc(106px + env(safe-area-inset-top)); } }
 
@@ -627,7 +628,11 @@ body.flat .tl-eras button span { display: none; }
 body.flat .tl-marks { left: 28px; top: 0; bottom: 0; width: 6px; height: auto; }
 body.flat .tl-marks i { left: 0; width: 6px; height: 1.5px; }
 body.flat .tl-head { left: 6px; top: 0; width: 30px; height: 3px; margin: -1.5px 0 0; transition: top .08s linear; }
-body.flat .tl-head span { top: 50%; left: auto; right: -4px; margin: -8px 0 0; width: 16px; height: 16px; }
+body.flat .tl-head span { display: none; }
+@media (max-width: 640px) {
+  body.flat .tl-year { top: calc(150px + env(safe-area-inset-top)); }
+  body.flat .timeline { top: calc(150px + env(safe-area-inset-top)); }
+}
 
 /* compact bottom sheet instead of the floating card */
 body.flat .peek {
