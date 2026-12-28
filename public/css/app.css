@@ -595,6 +595,10 @@ body.flat .topbar { flex-wrap: nowrap; gap: 8px; padding: calc(10px + env(safe-a
 body.flat .brand span, body.flat #btn-journey, body.flat .search kbd { display: none; }
 body.flat .search { order: 0; flex: 1 1 0; max-width: none; }
 body.flat .search input { height: 40px; }
+@media (max-width: 640px) {   /* phone: search gets its own full row under the pills */
+  body.flat .topbar { flex-wrap: wrap; }
+  body.flat .search { order: 3; flex-basis: 100%; }
+}
 body.flat .tools .pill { width: 40px; height: 40px; }
 
 body.flat .cycler { left: 0; right: 0; bottom: auto; top: calc(58px + env(safe-area-inset-top)); transform: none; width: auto; }
@@ -602,6 +606,7 @@ body.flat .cycle-row { display: none; }
 body.flat .filters { padding: 0 12px; }
 body.flat .filters button { height: 30px; }
 body.flat .filters button:not([aria-selected="true"]) { background: rgba(255, 253, 248, .88); }
+@media (max-width: 640px) { body.flat .cycler { top: calc(106px + env(safe-area-inset-top)); } }
 
 /* vertical era rail down the right edge */
 body.flat .timeline {
