@@ -13,7 +13,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // x = R*rad(lon-WEST), y = TOP - R*merc(lat); tile space is EPSG:3857 XYZ.
 const R_W = 1600 / (92 * Math.PI / 180);                    // world px / radian
 const TOP_W = R_W * Math.log(Math.tan(Math.PI / 4 + 50 * Math.PI / 360));
-const RAD = Math.PI / 180, MAX_S = 520;
+const RAD = Math.PI / 180, MAX_S = 1600;
 const TILE_URL = (z, i, j) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${j}/${i}`;
 
 export class Journeys {
@@ -121,7 +121,7 @@ export class Journeys {
   stopBox(p) {   // city-level frame normally; street-level for intra-city journeys
     const [l, t, r, b] = this.stage(), mn = Math.min(r - l, b - t);
     const span = this.j >= 0 ? this.jspan(this.data.journeys[this.j]) : 99;
-    const s = span < 30 ? clamp(mn * 0.5 / Math.max(span * 0.4, 0.35), 12, MAX_S)
+    const s = span < 30 ? clamp(mn * 0.5 / Math.max(span * 0.4, 0.35), 12, 640)
                         : Math.min(mn / 30, 12);
     const w = mn / s / 2;
     return { s, x0: p.x - w, y0: p.y - w, x1: p.x + w, y1: p.y + w };
@@ -132,7 +132,7 @@ export class Journeys {
     const x1 = Math.max(...pts.map(p => p.x)), y1 = Math.max(...pts.map(p => p.y));
     if (this.jspan(jn) < 30) {   // fills ~60% of the stage at street zoom
       const [l, t, r, b] = this.stage(), mn = Math.min(r - l, b - t);
-      const s = clamp(mn * 0.6 / Math.max(this.jspan(jn), 0.4), 12, MAX_S);
+      const s = clamp(mn * 0.6 / Math.max(this.jspan(jn), 0.4), 12, 520);
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = mn / s / 2;
       return { s, x0: cx - w, y0: cy - w, x1: cx + w, y1: cy + w };
     }
@@ -198,7 +198,7 @@ export class Journeys {
     const s = this.s, d = this.data;
     const a = clamp((s - 10) / 6, 0, 1);
     if (!a) return 0;
-    const z = clamp(Math.round(Math.log2(24.46 * s)), 6, 15), n = 2 ** z;
+    const z = clamp(Math.round(Math.log2(24.46 * s)), 6, 17), n = 2 ** z;
     const wx0 = Math.max(0, (0 - this.ox) / s), wy0 = Math.max(0, (0 - this.oy) / s);
     const wx1 = Math.min(d.w, (W - this.ox) / s), wy1 = Math.min(d.h, (H - this.oy) / s);
     if (wx1 <= wx0 || wy1 <= wy0) return 0;
