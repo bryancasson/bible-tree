@@ -234,7 +234,7 @@ function panels(p, d) {
   out.push(`<section class="panel wide hero-panel">
     <div class="kicker">${esc(era.name)}${p.sub ? ' · ' + esc(p.sub) : ''}</div>
     <h2>${esc(p.name)}</h2><p class="role">${esc(p.role)}</p>
-    ${d.a && d.a.length ? `<div class="chips">${d.a.slice(0, 8).map(a => `<span class="chip">Also called ${esc(a)}</span>`).join('')}</div>` : ''}
+    ${d.a && d.a.length ? `<div class="chips">${d.a.slice(0, 8).map(a => `<span class="chip">Also known as ${esc(a)}</span>`).join('')}</div>` : ''}
     <div class="facts">${facts.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
   </section>`);
 

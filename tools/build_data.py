@@ -10,7 +10,7 @@ import json, math, os, re, random, statistics, sys, urllib.request
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(__file__))
-from curation import LIGHT, DARK, MIXED, DIVINE, JESUS_LINKS, ROLES, YEAR_OVERRIDES, TRIBE_EXTRA, PAUL_KIN, MAP_ERAS, TITLES
+from curation import LIGHT, DARK, MIXED, DIVINE, JESUS_LINKS, ROLES, YEAR_OVERRIDES, TRIBE_EXTRA, PAUL_KIN, MAP_ERAS, TITLES, ALIASES
 
 RAW = os.environ.get('BT_RAW', '/tmp/bt')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -505,7 +505,7 @@ for r, f in people.items():
     s = f['personLookup']
     align_of[r] = 2 if s in DIVINE else 1 if s in LIGHT else -1 if s in DARK else 0
 
-index_people, details = [], defaultdict(dict)
+index_people, details, alias_idx = [], defaultdict(dict), {}
 stats = Counter()
 for r in order:
     f = people[r]
@@ -567,7 +567,10 @@ for r in order:
     if verdict: d['v'] = list(verdict)
     if slug in MIXED: d['m'] = 1
     if slug in JESUS_LINKS: d['j'] = list(JESUS_LINKS[slug])
-    if f.get('alsoCalled'): d['a'] = f['alsoCalled'].split(',')[:12]
+    aka = ([x.strip() for x in f['alsoCalled'].split(',') if x.strip()] if f.get('alsoCalled') else []) + ALIASES.get(slug, [])
+    if aka: d['a'] = aka[:12]
+    for aka_ in aka:
+        alias_idx.setdefault(aka_.lower(), []).append(len(index_people) - 1)
     details[idx[r] // CHUNK][slug] = d
     stats[('tier', t)] += 1; stats[('align', align_of[r])] += 1; stats['gold'] += flag
 
@@ -617,7 +620,7 @@ index = {
     'jm': met_year,
     'tr': {str(idx[r]): ' & '.join(sorted(ts)) for r, ts in person_tribe.items() if r in idx},
     'pk': {str(idx[BY_SLUG[sg]]): osis for sg, osis in PAUL_KIN.items() if BY_SLUG.get(sg) in idx},
-    'p': index_people,
+    'p': index_people, 'al': alias_idx,
     'e': edges,
 }
 with open(os.path.join(OUT, 'index.json'), 'w') as fh:

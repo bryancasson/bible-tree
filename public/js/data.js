@@ -1,7 +1,7 @@
 // Data layer: compact index + lazily loaded detail chunks.
 
-export const DB = { people: [], bySlug: new Map(), eras: [], books: {}, edges: [], chunk: 100 };
-export const DATAV = '?v=3';
+export const DB = { people: [], bySlug: new Map(), eras: [], books: {}, edges: [], chunk: 100, al: {} };
+export const DATAV = '?v=4';
 const chunks = new Map();
 
 export async function loadIndex(onProgress) {
@@ -27,6 +27,7 @@ export async function loadIndex(onProgress) {
     parents: [], children: [], partners: [], siblings: [], jesus: false,
   }));
   DB.people.forEach(p => DB.bySlug.set(p.slug, p));
+  DB.al = raw.al || {};   // alias -> [person idx] (alsoCalled + curated variants)
   DB.edges = raw.e;
   const P = DB.people;
   for (const [a, b, t] of raw.e) {

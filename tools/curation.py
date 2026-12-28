@@ -393,6 +393,34 @@ TITLES = {   # displayTitle overrides for ambiguous bare names
     'simon_2749': 'Simon of Cyrene',
 }
 
+# Spelling/search variants NOT covered by the source's alsoCalled field.
+ALIASES = {
+    'lebbaeus_1815': ['Thaddeus'],
+    'phygellus_2356': ['Phygelus'],
+    'phebe_2340': ['Phoebe'],
+    'tilgath-pilneser_2376': ['Tiglath-pileser', 'Tiglath-pileser III', 'Pul'],
+    'pharaoh-nechoh_2337': ['Necho', 'Pharaoh Necho', 'Necoh'],
+    'nebuzar-adan_2169': ['Nebuzaradan'],
+    'timotheus_2863': ['Timothy'],
+    'paul_2479': ['Saul of Tarsus', 'Saul'],
+    'israel_682': ['Jacob'],
+    'john_1676': ['John the Baptist', 'John the Baptizer'],
+    'john_1677': ['John the Apostle', 'John son of Zebedee'],
+    'mark_1679': ['John Mark'],
+    'solomon_2762': ['Jedidiah'],
+    'ahasuerus_117': ['Xerxes'],
+    'jehoiachin_791': ['Jeconiah', 'Coniah'],
+    'elisha_1153': ['Eliseus'],
+    'noah_2210': ['Noe'],
+    'ezra_1245': ['Esdras'],
+    'zacchaeus_2961': ['Zaccheus'],
+    'simon_2746': ['Simon the Zealot', 'Zelotes'],
+    'judas_1760': ['Iscariot'],
+    'mary_1938': ['Virgin Mary'],
+    'mary_1943': ['Mary of Magdala'],
+    'mary_1940': ['Mary of Clopas'],
+}
+
 YEAR_OVERRIDES = {'pharaoh_2331': -1491, 'pharaoh_2330': -1571, 'noah_2210': -2948, 'moses_2108': -1571}
 
 KINGS_JUDAH = ['rehoboam_2412', 'abijah_38', 'asa_318', 'jehoshaphat_808', 'jehoram_803', 'ahaziah_121', 'joash_1632',

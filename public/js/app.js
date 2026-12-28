@@ -378,6 +378,15 @@ function search(q) {
     let s = n === q ? 4 : n.startsWith(q) ? 3 : full.includes(q) ? 2 : p.role.toLowerCase().includes(q) ? 1 : 0;
     if (s) out.push([s * 100 + p.tier * 10 + Math.log2(1 + p.mentions), p]);
   }
+  const seen = new Set(out.map(x => x[1].i));
+  for (const [al, idxs] of Object.entries(DB.al)) {   // spelling variants / other names
+    if (!al.includes(q) || q.length < 3) continue;
+    const sc = (al === q ? 3.5 : 1.5) * 100;
+    for (const i of idxs) {
+      const p = DB.people[i];
+      if (p && !seen.has(i)) { seen.add(i); out.push([sc + p.tier * 10 + Math.log2(1 + p.mentions), p]); }
+    }
+  }
   return out.sort((a, b) => b[0] - a[0]).slice(0, 14).map(x => x[1]);
 }
 function renderResults(list) {
