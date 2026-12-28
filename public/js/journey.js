@@ -123,12 +123,9 @@ export class Journeys {
     return Math.max(Math.max(...jn.stops.map(q => q.x)) - Math.min(...jn.stops.map(q => q.x)),
                     Math.max(...jn.stops.map(q => q.y)) - Math.min(...jn.stops.map(q => q.y)));
   }
-  stopBox(p) {   // city-level frame normally; street-level for intra-city journeys
+  stopBox(p) {   // street-level frame — the deepest useful detail
     const [l, t, r, b] = this.stage(), mn = Math.min(r - l, b - t);
-    const span = this.j >= 0 ? this.jspan(this.data.journeys[this.j]) : 99;
-    const s = span < 30 ? clamp(mn * 0.5 / Math.max(span * 0.4, 0.35), 12, 640)
-                        : Math.min(mn / 30, 12);
-    const w = mn / s / 2;
+    const s = 640, w = mn / s / 2;
     return { s, x0: p.x - w, y0: p.y - w, x1: p.x + w, y1: p.y + w };
   }
   journeyBox(jn) {
