@@ -10,7 +10,7 @@ import json, math, os, re, random, statistics, sys, urllib.request
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(__file__))
-from curation import LIGHT, DARK, MIXED, DIVINE, JESUS_LINKS, ROLES, YEAR_OVERRIDES, TRIBE_EXTRA, PAUL_KIN, MAP_ERAS
+from curation import LIGHT, DARK, MIXED, DIVINE, JESUS_LINKS, ROLES, YEAR_OVERRIDES, TRIBE_EXTRA, PAUL_KIN, MAP_ERAS, TITLES
 
 RAW = os.environ.get('BT_RAW', '/tmp/bt')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -514,7 +514,7 @@ for r in order:
     bio = bio_for(f, 1400 if t >= 4 else 900 if t >= 3 else 600)
     role = role_for(r, f, bio)
     cat = role_cat(role, slug)
-    title = f['displayTitle']
+    title = TITLES.get(slug, f['displayTitle'])
     name, sub = (title.split(' (', 1) + [''])[:2]
     sub = sub.rstrip(')')
     vrefs = [verses[v]['osisRef'] for v in f.get('verses', []) if v in verses]

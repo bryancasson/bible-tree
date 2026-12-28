@@ -373,7 +373,7 @@ ROLES = {
     'john_1676': 'Prophet and forerunner', 'peter_2745': 'Apostle', 'paul_2479': 'Apostle to the Gentiles',
     'john_1677': 'Apostle', 'judas_1760': 'Apostle who betrayed Jesus', 'pilate_2365': 'Roman governor',
     'mary_1943': 'Disciple', 'martha_1937': 'Disciple', 'mary_1939': 'Disciple', 'lazarus_1812': 'Friend of Jesus',
-    'stephen_2802': 'Deacon and martyr', 'barnabas_1722': 'Missionary', 'timotheus_2863': 'Pastor',
+    'stephen_2802': 'Deacon and martyr', 'barnabas_1722': 'Missionary', 'timotheus_2863': 'Pastor', 'simon_2749': 'Carried the cross for Jesus',
     'luke_1836': 'Physician', 'mark_1679': 'Missionary', 'caiaphas_532': 'High Priest', 'herod_1504': 'King of Judea',
     'herod_1505': 'Tetrarch of Galilee', 'nicodemus_2204': 'Pharisee', 'zacchaeus_2961': 'Chief tax collector',
     'cornelius_956': 'Roman centurion', 'lydia_1837': 'Dealer in purple cloth', 'pharaoh_2331': 'King of Egypt',
@@ -389,6 +389,10 @@ ROLES = {
 }
 
 # Timeline pins where the source merges several people's verses (traditional chronology).
+TITLES = {   # displayTitle overrides for ambiguous bare names
+    'simon_2749': 'Simon of Cyrene',
+}
+
 YEAR_OVERRIDES = {'pharaoh_2331': -1491, 'pharaoh_2330': -1571, 'noah_2210': -2948, 'moses_2108': -1571}
 
 KINGS_JUDAH = ['rehoboam_2412', 'abijah_38', 'asa_318', 'jehoshaphat_808', 'jehoram_803', 'ahaziah_121', 'joash_1632',
